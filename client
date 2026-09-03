@@ -97,15 +97,17 @@
         /* TV YAN PANEL VE ÖZGÜR NOKTA */
         #tv-sidebar { position: fixed; right: 40px; top: 15%; height: 60%; display: none; flex-direction: row; align-items: stretch; justify-content: flex-end; z-index: 9998; pointer-events: none; }
         
-        /* TV MINI LEADERBOARD (Sol Kenar) */
-        #tv-mini-leaderboard { position: fixed; left: 40px; bottom: 40px; z-index: 9999; display: none; flex-direction: column; width: 320px; transform: translateX(-150%); transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); font-family: 'Helvetica Neue', Arial, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-        body.tv-mode #tv-mini-leaderboard { display: flex; }
-        #tv-mini-leaderboard.show { transform: translateX(0); }
-        .tv-lb-header { background: #e67e22; color: white; padding: 10px 15px; font-weight: 900; font-size: 1.1em; border-top-left-radius: 8px; border-top-right-radius: 8px; text-transform: uppercase; letter-spacing: 1px; }
-        .tv-lb-row { display: flex; background: rgba(30, 30, 30, 0.95); color: white; padding: 10px 15px; align-items: center; border-bottom: 1px solid #444; font-size: 1.15em; font-weight: bold; }
+        /* TV LEFT WIDGETS (Sektör Analizi ve Mini Liderlik Tablosu) */
+        #tv-left-widgets { position: fixed; left: 40px; bottom: 40px; z-index: 9999; display: none; flex-direction: column; justify-content: flex-end; gap: 15px; }
+        body.tv-mode #tv-left-widgets { display: flex; }
+        
+        #tv-mini-leaderboard, #tv-sector-analysis { display: flex; flex-direction: column; width: 280px; transform: translateX(-150vw); transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); font-family: 'Helvetica Neue', Arial, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        #tv-mini-leaderboard.show, #tv-sector-analysis.show { transform: translateX(0); }
+        .tv-lb-header { background: #e67e22; color: white; padding: 8px 12px; font-weight: 900; font-size: 1.0em; border-top-left-radius: 8px; border-top-right-radius: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        .tv-lb-row { display: flex; background: rgba(30, 30, 30, 0.95); color: white; padding: 6px 12px; align-items: center; border-bottom: 1px solid #444; font-size: 1.05em; font-weight: bold; }
         .tv-lb-row:last-child { border-bottom: none; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
         .tv-lb-row.active-racer { background: rgba(41, 128, 185, 0.95); }
-        .tv-lb-rank { width: 35px; text-align: center; color: #f1c40f; font-weight: 900; margin-right: 12px; }
+        .tv-lb-rank { width: 30px; text-align: center; color: #f1c40f; font-weight: 900; margin-right: 8px; }
         .tv-lb-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
         .tv-lb-time { font-family: 'Courier New', monospace; font-weight: 900; min-width: 80px; text-align: right; }
         body.tv-mode #tv-sidebar.show { display: flex; }
@@ -232,8 +234,10 @@
             </div>
         </div>
     </div>
-
-    <div id="tv-mini-leaderboard"></div>
+    <div id="tv-left-widgets">
+        <div id="tv-sector-analysis"></div>
+        <div id="tv-mini-leaderboard"></div>
+    </div>
 
     <div class="track-container">
         <div id="modeDisplay">MOD: HAZIR</div>
@@ -905,6 +909,7 @@
                     if (ms01 && r1.sektor_fark) {
                         ms01.innerHTML = `<span style="color:${getColor(r1.sektor_fark)}">${r1.sektor_fark}</span>`; ms01.style.borderLeftColor = getColor(r1.sektor_fark); ms01.style.opacity = '1';
                         setTimeout(() => { if (ms01) ms01.style.opacity = '0'; }, 2000);
+                        flashTVSector(0, p1, r1.sektor_fark);
                     }
                 }
             } else {
@@ -926,6 +931,7 @@
                     if (ms12 && r2.sektor_fark) {
                         ms12.innerHTML = `<span style="color:${getColor(r2.sektor_fark)}">${r2.sektor_fark}</span>`; ms12.style.borderLeftColor = getColor(r2.sektor_fark); ms12.style.opacity = '1';
                         setTimeout(() => { if (ms12) ms12.style.opacity = '0'; }, 2000);
+                        flashTVSector(p1, p2, r2.sektor_fark);
                     }
                 }
             } else {
@@ -945,7 +951,10 @@
                     window.tvForceFinishShowUntil = Date.now() + 6000;
                     window.tvClearedForCurrentRacer = false;
                     
+                    if (rBitis.sektor_fark) flashTVSector(p2, 100, rBitis.sektor_fark);
+                    
                     showMiniLeaderboard(displayTurn);
+                    showTVSectorAnalysis(activeRacerId, displayTurn);
                 }
             } else {
                 if (window.finishShownSet && window.finishShownSet.has(runKey)) window.finishShownSet.delete(runKey);
@@ -1294,7 +1303,7 @@
             let color = val === 0 ? '#555' : (fark.startsWith('-') ? '#2ecc71' : '#e74c3c');
             let iconHtml = '';
             if (type === "start") iconHtml = `<div class="tv-hex-rank" style="background:${color}; font-size: 0.9em;">🏠</div>`;
-            else if (type === "sector") iconHtml = `<div class="tv-hex-rank" style="background:${color}">${rank || '-'}</div>`;
+            else if (type === "sector") iconHtml = `<div style="width:10px; height:100%; background:${color}; border-top-left-radius: 4px; border-bottom-left-radius: 4px;"></div>`;
             else if (type === "finish") iconHtml = `<div style="width:40px; height:100%; background:${color}; display:flex; align-items:center; justify-content:center; font-size:1.1em; border-top-left-radius: 4px; border-bottom-left-radius: 4px;">🏁</div>`;
             
             let row = document.createElement('div'); 
@@ -1339,6 +1348,103 @@
                 bracket.classList.remove('show');
                 setTimeout(() => bracket.remove(), 300);
             }, 2500);
+        }
+
+        function flashTVSector(startPct, endPct, farkStr) {
+            const wrapper = document.getElementById('tv-track-wrapper');
+            if (!wrapper || !farkStr || farkStr === '---') return;
+            
+            let val = parseFloat(farkStr.replace('+', ''));
+            let color = val === 0 ? 'rgba(85, 85, 85, 0.8)' : (farkStr.startsWith('-') ? 'rgba(46, 204, 113, 0.8)' : 'rgba(231, 76, 60, 0.8)');
+            
+            let flashBar = document.createElement('div');
+            flashBar.style.position = 'absolute';
+            flashBar.style.left = '0';
+            flashBar.style.width = '100%';
+            flashBar.style.top = startPct + '%';
+            flashBar.style.height = (endPct - startPct) + '%';
+            flashBar.style.backgroundColor = color;
+            flashBar.style.borderRadius = '4px';
+            flashBar.style.zIndex = '5';
+            flashBar.style.opacity = '0';
+            flashBar.style.transition = 'opacity 0.2s';
+            flashBar.style.boxShadow = `0 0 10px ${color}`;
+            
+            let deltaText = document.createElement('div');
+            deltaText.className = 'tv-streak-label';
+            deltaText.style.color = val === 0 ? '#fff' : (farkStr.startsWith('-') ? '#2ecc71' : '#e74c3c');
+            deltaText.style.top = '50%';
+            deltaText.style.right = '20px';
+            deltaText.innerHTML = farkStr;
+            
+            flashBar.appendChild(deltaText);
+            wrapper.appendChild(flashBar);
+            
+            setTimeout(() => flashBar.style.opacity = '1', 50);
+            setTimeout(() => {
+                flashBar.style.opacity = '0';
+                setTimeout(() => flashBar.remove(), 300);
+            }, 3000);
+        }
+
+        function showTVSectorAnalysis(racerId, turn) {
+            let container = document.getElementById('tv-sector-analysis');
+            if (!container) return;
+            
+            let racer = allRacers[racerId];
+            if (!racer || !racer.kayitlar) return;
+            
+            let recs = racer.kayitlar.filter(r => parseInt(r.tur) === turn);
+            let k1 = recs.find(x => x.etiket === 'Kapı 1');
+            let k2 = recs.find(x => x.etiket === 'Kapı 2');
+            let bitis = recs.find(x => x.etiket === 'Bitiş');
+            
+            if (!k1 || !k2 || !bitis) return;
+
+            const secMap = { 'Kapı 1': [], 'Kapı 2': [], 'Bitiş': [] };
+            Object.values(allRacers).forEach(r => {
+                r.kayitlar.forEach(rec => {
+                    if (parseInt(rec.tur) === turn && rec.etiket && rec.sektor_sure) {
+                        if (!secMap[rec.etiket]) secMap[rec.etiket] = [];
+                        secMap[rec.etiket].push(Math.round(parseTimeStr(rec.sektor_sure) * 100));
+                    }
+                });
+            });
+            for (let key in secMap) { secMap[key].sort((a, b) => a - b); }
+            
+            let getRank = (gateLabel, mySectorSure) => {
+                if (!mySectorSure || mySectorSure === '---') return '-';
+                let myMs = Math.round(parseTimeStr(mySectorSure) * 100);
+                let timesArr = secMap[gateLabel] || [];
+                let r = timesArr.indexOf(myMs) + 1;
+                return r > 0 ? r : '-';
+            };
+            
+            let html = `<div class="tv-lb-header">SEKTÖR İVMELERİ</div>`;
+            
+            const createSecRow = (label, gateKey, rec) => {
+                let rank = getRank(gateKey, rec.sektor_sure);
+                let sfStr = rec.sektor_fark || "---";
+                let c = sfStr === "---" ? '#fff' : (sfStr.startsWith('-') ? '#2ecc71' : (parseFloat(sfStr.replace('+','')) === 0 ? '#555' : '#e74c3c'));
+                
+                return `<div class="tv-lb-row">
+                    <div class="tv-lb-rank" style="font-size: 0.9em; width: 40px;">${rank}.</div>
+                    <div class="tv-lb-name">${label}</div>
+                    <div class="tv-lb-time" style="color: ${c}">${sfStr}</div>
+                </div>`;
+            };
+            
+            html += createSecRow('1. Sektör', 'Kapı 1', k1);
+            html += createSecRow('2. Sektör', 'Kapı 2', k2);
+            html += createSecRow('Son Bölüm', 'Bitiş', bitis);
+            
+            container.innerHTML = html;
+            container.classList.add('show');
+            
+            if (window.secAnalysisTimeout) clearTimeout(window.secAnalysisTimeout);
+            window.secAnalysisTimeout = setTimeout(() => {
+                container.classList.remove('show');
+            }, 8000);
         }
 
         function getTargetTimeForNextGate(currentTurn, passedGates) {
