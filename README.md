@@ -46,12 +46,13 @@ A professional-grade, high-precision live timing and broadcast graphics system d
 Make sure you have Python 3.x installed. Install the `websockets` package:
 ```bash
 pip install websockets
+```
 
 1. Start the Server (Sunucuyu Başlatın)
 Run the python script to boot up the telemetry manager:
-
+```bash
 python alpdisiplinibeta.py
-
+```
 2. Open the Client (İstemciyi Açın)
 Simply double-click or open alpdisiplinibeta.html in any web browser (Chrome, Safari, Firefox).
 
