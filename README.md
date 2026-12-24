@@ -1,40 +1,44 @@
 # Alpine Skiing Live Timing & Simulation System
 
-A professional-grade, high-precision live timing and broadcast graphics system designed for Alpine Skiing (Slalom / Giant Slalom) disciplines. The project consists of a Python-based server implementing high-resolution physics and synchronization manager, paired with an elegant, responsive HTML5 client that serves both as a controller interface and a professional TV broadcast graphics overlay (Chroma Key green screen compatible).
+A professional-grade, high-precision live timing and broadcast graphics system designed for Alpine Skiing (Slalom / Giant Slalom) disciplines. The project consists of a Python-based server implementing high-resolution physics and synchronization manager, paired with an elegant, responsive HTML5 client that serves both as a controller interface and a full-screen TV broadcast graphics display.
 
 ---
 
 ## 🚀 Features
 
-### 1. High-Precision Timing & Physics
-* **Centisecond Accuracy:** Handles timing data with centisecond (1/100s) precision, matching professional FIS timing equipment.
-* **Low-Latency WebSockets:** Powered by a lightweight Python WebSocket server broadcasting live telemetry at 10 FPS to ensure smooth graphic transitions.
-* **Dual-Run Support:** Full event management for Alpine Skiing disciplines, including Run 1, Run 2, overall combined rankings, and DNF/DSQ tracking.
+### 1. Timing
+* **Centisecond Accuracy:** Times are truncated (not rounded) to 1/100 s and measured on the controller device with a monotonic clock.
+* **Reliable Signals:** Start, gate and finish signals are stored on the controller and resent until the server acknowledges them; duplicates are ignored.
+* **Persistent State:** The race is saved to disk after every change and restored when the server restarts. A reset is backed up first and can be undone.
+* **Two Runs:** Run 1, run 2 (reverse start order), combined ranking with tied ranks, and rank change against run 1.
+* **DNF / DSQ / DNS:** Penalties and cancelled runs, both reversible where it matters.
 
-### 2. Client Controller UI
-* **Glassmorphic Light Theme:** Modern, clean, and high-contrast light-themed user interface designed for mobile phone screens to ensure physical buttons are easy to tap in snowy field conditions.
-* **Racer Descriptions:** Optional text fields to register notes (e.g., ski brand, club, history) that automatically show up on the TV pre-start screen.
-* **Reference Timing:** One-click button to turn the last completed run into a comparison reference, displaying live relative advantage (+/-) on the track.
-* **Mobile Responsive Layout:** Custom media queries tailored for iOS/iPhone web-viewers preventing viewport clipping and allowing full horizontal scroll support.
+### 2. Course Profiles
+* Named profiles with a turn count and 2 to 5 sectors, stored on the server.
+* Each run has its own course, so a combined event can use different profiles. A course is locked once its run has started.
+* Turn-by-turn reference times are kept separately for each profile.
 
-### 3. TV Broadcast Overlay Mode
-* **Chroma Key Green Screen:** Fullscreen broadcast overlay with pure green background `#00ff00`, ready for OBS or ATEM hardware mixers.
-* **Dynamic Pre-Start Card:** Bottom-right visual info box showing Bib Number, Racer Name, Run 1 details, Racer description, and relative leader gap.
-* **Interactive Track Side-Bar:** Vertical progress bar on the right showing the athlete's current physical position on the run with color-coded speed zones.
-* **Live TV Mini Leaderboard (Top 5 Pop-up):** A pop-up sliding list triggered upon racer finish showing top 5 current rankings. If the finishing racer is outside the top 5, it appends a custom 6th row with dynamic transition dots (`...`) to display their exact rank.
-* **Sector Split Time Drawers:** Floating dynamic drawers presenting instant split times at Gate 1, Gate 2, and the Finish line.
+### 3. Controller UI
+* Phone-friendly control panel for start, turns, gates, finish and penalties.
+* Turn-by-turn comparison against a reference run on a color-coded track bar.
+* Optional racer notes that appear on the TV pre-start card.
 
-### 4. Professional PDF Reporting
-* Generates clean, ready-to-print PDF race protocols using `jsPDF` and `jspdf-autotable`.
-* Allows inputting custom PDF document headers.
-* Exports structured data tables including Run 1 Results, Run 2 Results, and Detailed Sector Analysis (Gate 1 & Gate 2 splits).
+### 4. TV Mode
+* 1920x1080 stage that scales to any screen size.
+* Pre-start card, running clock, split and finish differences, sector table and live standings.
+* Vertical track bar with sectors, turn colors, sector deltas and critical gain/loss streaks.
+* Graphics opened from the controller or keyboard: race title (`T`), weather and course (`H`), podium (`P`), results (`S`).
+
+### 5. Reports
+* PDF report with run 1, overall and sector tables.
+* CSV export with every intermediate time.
 
 ---
 
 ## 🛠️ Architecture & Technology Stack
 
 * **Backend:** Python 3.x, `asyncio`, `websockets` (running on port `8765`).
-* **Frontend:** HTML5, CSS3 (Vanilla Glassmorphism), ES6 Javascript.
+* **Frontend:** HTML5, CSS3, JavaScript.
 * **PDF Exporter:** `jsPDF` & `jspdf-autotable` integration.
 
 ---
@@ -55,5 +59,7 @@ python alpdisiplinibeta.py
 2. Open the Client
 Simply double-click or open alpdisiplinibeta.html in any web browser (Chrome, Safari, Firefox).
 
-To toggle the TV overlay, click the "TV MODU" button in the top right corner.
-To exit TV mode, click the red "TV MODUNDAN ÇIK" button.
+Before the first use, replace `YOUR_IP` in `WS_URL` (in `alpdisiplinibeta.html`) with the IP address of the computer running the server.
+
+To toggle TV mode, click the "TV MODU" button in the top right corner.
+To exit TV mode, click the "TV MODUNDAN ÇIK" button or press `Esc`.

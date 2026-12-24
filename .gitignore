@@ -1,0 +1,9 @@
+# Race data (contains athlete names) and local backups
+yaris_kaydi*.json
+parkur_profilleri*.json
+yedekler/
+*.tmp
+
+.venv/
+.idea/
+__pycache__/

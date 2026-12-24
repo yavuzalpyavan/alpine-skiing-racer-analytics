@@ -1,0 +1,2328 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alp Disiplini Kronometre - Pro Analytics</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align: center; margin: 0; padding: 20px; background-color: #f0f2f5; display: flex; justify-content: center; color: #2d3436; }
+
+        /* --- SOL PANEL --- (Do not touch layout, just slightly refine fonts) */
+        .track-container { width: 160px; height: 85vh; position: fixed; left: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+        .track-line-wrapper { height: 80%; width: 40px; display: flex; justify-content: center; position: relative; }
+        .track-line { width: 16px; height: 100%; background: #e0e0e0; border-radius: 8px; position: absolute; top: 0; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.1); overflow: hidden; z-index: 1; }
+        #trackSegments { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: transparent; }
+        .turn-indicator { width: 38px; height: 38px; background-color: #444; border: 4px solid white; border-radius: 50%; position: absolute; left: 50%; transform: translateX(-50%) translateY(-50%); top: 0%; transition: top 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.3s ease; box-shadow: 0 4px 8px rgba(0,0,0,0.5); z-index: 20; }
+        .turn-number-container { margin-top: 15px; text-align: center; }
+        .turn-number { font-size: 2em; font-weight: 900; color: #2d3436; display: block; text-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .turn-label { font-size: 0.85em; color: #636e72; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; }
+
+        /* --- ANA İÇERİK --- */
+        .main-content { flex: 1; max-width: 900px; margin-left: 180px; }
+        h1 { font-weight: 800; color: #2d3436; letter-spacing: -1px; margin-bottom: 25px; }
+        h2 { font-weight: 700; color: #2d3436; margin-top: 30px; border-bottom: 2px solid #dfe6e9; padding-bottom: 10px; display: inline-block; }
+        .timer-display { font-size: 4.5em; margin: 10px 0; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -2px; color: #2d3436; text-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        #liveDifference { font-size: 5.5em; font-weight: 900; margin-bottom: 0px; line-height: 1; text-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .live-display-container { margin-bottom: 25px; padding: 25px; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.06); display: inline-block; min-width: 340px; border: 1px solid rgba(255,255,255,0.5); }
+        .diff-negative { color: #00b894; } .diff-positive { color: #d63031; } .diff-zero { color: #b2bec3; } .neutral-diff { color: #2d3436; font-weight: 900; }
+
+        button { font-family: inherit; font-size: 1.05em; padding: 14px 28px; margin: 8px; cursor: pointer; border: none; border-radius: 10px; background: #ffffff; color: #2d3436; font-weight: 700; transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1); touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #dfe6e9; }
+        button:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); } 
+        button:active { transform: translateY(1px) scale(0.97); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        
+        .btn-start { background: linear-gradient(135deg, #00b894, #00cec9); color: white; border: none; box-shadow: 0 6px 15px rgba(0, 184, 148, 0.3); } 
+        .btn-gate { background: linear-gradient(135deg, #74b9ff, #0984e3); color: white; border: none; box-shadow: 0 6px 15px rgba(9, 132, 227, 0.3); } 
+        .btn-finish { background: linear-gradient(135deg, #ff7675, #d63031); color: white; border: none; box-shadow: 0 6px 15px rgba(214, 48, 49, 0.3); }
+        
+        .btn-turn { background: linear-gradient(135deg, #ffeaa7, #fdcb6e); color: #2d3436; font-weight: 900; font-size: 1.3em; border: none; transform: scale(1.15); box-shadow: 0 8px 20px rgba(253, 203, 110, 0.4); padding: 20px 40px; border-radius: 15px; text-transform: uppercase; letter-spacing: 1px; }
+        .btn-turn:hover { transform: scale(1.18) translateY(-3px); box-shadow: 0 12px 25px rgba(253, 203, 110, 0.5); }
+        .btn-turn:active { transform: scale(1.10) translateY(2px); box-shadow: 0 4px 10px rgba(253, 203, 110, 0.3); }
+
+        input[type="text"] { font-family: inherit; padding: 14px; border-radius: 10px; border: 1px solid #dfe6e9; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); font-size: 1em; outline: none; transition: border 0.3s; }
+        input[type="text"]:focus { border-color: #74b9ff; box-shadow: 0 0 0 3px rgba(116, 185, 255, 0.2); }
+        select { font-family: inherit; padding: 12px 20px; border-radius: 10px; border: 1px solid #dfe6e9; background: white; font-size: 1.1em; font-weight: 600; color: #2d3436; box-shadow: 0 4px 6px rgba(0,0,0,0.02); outline: none; cursor: pointer; }
+
+        table { margin: 25px auto; border-collapse: separate; border-spacing: 0; width: 100%; background: white; box-shadow: 0 10px 25px rgba(0,0,0,0.04); border-radius: 16px; overflow: hidden; }
+        th, td { padding: 15px 18px; text-align: center; border-bottom: 1px solid #f1f2f6; } 
+        th { background-color: #f8f9fa; font-weight: 800; color: #636e72; text-transform: uppercase; font-size: 0.85em; letter-spacing: 1px; border-bottom: 2px solid #dfe6e9; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: #fafbfc; }
+        .negative-diff { color: #00b894; font-weight: 800; } .positive-diff { color: #d63031; font-weight: 800; }
+        
+        .current-racer { background: linear-gradient(135deg, #2d3436, #636e72); color: #fff; padding: 20px; border-radius: 16px; margin-bottom: 25px; font-size: 1.3em; font-weight: 700; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-left: 6px solid #74b9ff; display: flex; justify-content: center; align-items: center; letter-spacing: 0.5px; }
+        .status-active { background: linear-gradient(135deg, #0984e3, #74b9ff); border-left-color: #00cec9; } 
+        .status-done { background: linear-gradient(135deg, #00b894, #55efc4); border-left-color: #ffeaa7; color: #2d3436; }
+        
+        .config-area { margin-top: 60px; padding: 30px; font-size: 0.95em; color: #636e72; background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px); border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); border: 1px solid rgba(255,255,255,0.8); }
+        .config-area h3 { color: #2d3436; font-weight: 800; margin-top: 0; }
+        .trigger-input { width: 60px; text-align: center; padding: 10px; margin: 0 8px; border: 2px solid #dfe6e9; border-radius: 8px; font-weight: 700; color: #2d3436; background: #ffffff; transition: all 0.2s; font-family: inherit; }
+        .trigger-input:focus { outline: none; border-color: #0984e3; box-shadow: 0 0 0 3px rgba(9, 132, 227, 0.2); }
+        
+        .best-sector { background-color: #f3a68333 !important; color: #e15f41 !important; font-weight: 900 !important; border-left: 4px solid #e15f41 !important; }
+        .sector-rank { font-size: 0.85em; color: #a4b0be; font-weight: 600; margin-left: 8px; display: inline-block; background: #f1f2f6; padding: 2px 6px; border-radius: 10px; } .rank-first { color: #e15f41; background: #f3a68333; }
+
+        #trackMarkers { position: absolute; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none; z-index: 15; }
+        .gate-marker { position: absolute; width: 24px; height: 3px; background: rgba(45, 52, 54, 0.7); left: 8px; z-index: 15; border-radius: 2px; }
+        .gate-label { position: absolute; left: 45px; font-size: 0.85em; font-weight: 800; color: #636e72; transform: translateY(-50%); background: rgba(255,255,255,0.8); padding: 2px 6px; border-radius: 4px; backdrop-filter: blur(4px); }
+        .gate-delta { position: absolute; left: 75px; font-size: 0.9em; font-weight: 900; transform: translateY(-50%); background: #ffffff; padding: 4px 8px; border-radius: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); border-left: 4px solid #b2bec3; }
+        .sector-delta { position: absolute; left: 45px; font-size: 0.85em; font-weight: 900; transform: translateY(-50%); background: #ffffff; padding: 4px 8px; border-radius: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); border-left: 4px solid #b2bec3; opacity: 0; transition: opacity 0.5s ease; }
+
+        /* --- TV MODU: 1920x1080 sahne, ekrana göre orantılı ölçeklenir --- */
+        :root {
+            --tv-navy: #16286B; --tv-navy-2: #0F1D52; --tv-green: #1FA64A; --tv-red: #D7191F;
+            --tv-panel: rgba(255, 255, 255, 0.88); --tv-line: rgba(22, 40, 107, 0.18);
+            --tv-font: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', 'Segoe UI', sans-serif;
+        }
+        body.tv-mode { background: linear-gradient(180deg, #BAC5D1 0%, #D3DAE2 100%) fixed !important; min-height: 100vh; overflow: hidden; }
+        body.tv-mode .track-container, body.tv-mode .main-content, body.tv-mode > button:not(#tv-exit-btn) { display: none !important; }
+        #tv-exit-btn { display: none; position: fixed; top: 12px; left: 12px; z-index: 10000; background: var(--tv-navy); color: white; border: none; padding: 8px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; opacity: 0.12; transition: opacity 0.2s; }
+        #tv-exit-btn:hover { opacity: 1; }
+        body.tv-mode #tv-exit-btn { display: block; }
+
+        #tv-stage { display: none; position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform: translate(-50%, -50%); transform-origin: center center; font-family: var(--tv-font); color: var(--tv-navy); pointer-events: none; z-index: 9000; font-variant-numeric: tabular-nums; text-align: left; }
+        body.tv-mode #tv-stage { display: block; }
+        #tv-stage * { box-sizing: border-box; }
+
+        /* Görünür/gizli geçişleri */
+        .tvx { position: absolute; opacity: 0; transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1); }
+        .tvx.on { opacity: 1; transform: none !important; }
+        .tv-from-right { transform: translateX(60px); }
+        .tv-from-left { transform: translateX(-60px); }
+        .tv-from-bottom { transform: translateY(30px); }
+
+        /* Sağ alt: saat / fark kutusu */
+        #tvb-box { right: 87px; bottom: 55px; width: 175px; height: 77px; display: flex; align-items: center; justify-content: center; font-size: 52px; font-weight: 600; color: #fff; background: var(--tv-navy); letter-spacing: 0.5px; }
+        #tvb-box.g { background: var(--tv-green); } #tvb-box.r { background: var(--tv-red); }
+        #tvb-over { right: 87px; bottom: 137px; width: 175px; text-align: center; font-size: 32px; font-weight: 700; }
+        #tvb-adv { right: 87px; bottom: 137px; width: 175px; text-align: center; }
+        .tvb-adv-h { font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+        .tvb-adv-box { height: 46px; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 700; color: #fff; background: var(--tv-navy); }
+        .tvb-adv-box.g { background: var(--tv-green); } .tvb-adv-box.r { background: var(--tv-red); }
+
+        /* Sağ alt: isim grubu (sıra kutusu, ad/soyad, sıra numarası, bayrak) */
+        #tvb-name { right: 298px; bottom: 55px; height: 77px; display: flex; align-items: center; gap: 22px; }
+        .tvb-rank { width: 80px; height: 77px; display: none; align-items: center; justify-content: center; background: var(--tv-navy); color: #fff; font-size: 58px; font-weight: 700; }
+        .tvb-rank.show { display: flex; }
+        .tvn-first { font-size: 30px; font-weight: 500; text-transform: uppercase; line-height: 1; }
+        .tvn-lastrow { display: flex; align-items: center; gap: 12px; }
+        .tvn-last { font-size: 46px; font-weight: 700; text-transform: uppercase; line-height: 1; }
+        .tvn-bib { font-size: 24px; font-weight: 600; border: 2px solid var(--tv-navy); padding: 0 8px; line-height: 1.15; }
+        .tvn-bib:empty { display: none; }
+        .tvn-flag { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 24px; font-weight: 700; min-width: 50px; }
+
+        /* Sağ alt: bitişte sektör tablosu */
+        #tvb-sectors { right: 87px; bottom: 182px; width: 175px; display: flex; flex-direction: column; gap: 3px; }
+        .tvsec { height: 40px; display: grid; grid-template-columns: 42px 1fr 34px; align-items: center; padding: 0 10px; color: #fff; font-size: 27px; font-weight: 700; background: var(--tv-navy); }
+        .tvsec.g { background: var(--tv-green); } .tvsec.r { background: var(--tv-red); }
+        .tvsec span:first-child { font-size: 20px; } .tvsec span:last-child { text-align: right; }
+        .tvsec .mid { text-align: center; }
+
+        /* Sol alt: start öncesi tanıtım bandı */
+        #tvp { left: 65px; bottom: 45px; height: 125px; display: flex; align-items: stretch; background: var(--tv-panel); border: 1px solid var(--tv-line); }
+        .tvp-num { width: 104px; background: var(--tv-navy); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+        .tvp-num-l { font-size: 21px; font-weight: 600; text-transform: uppercase; margin-bottom: 4px; }
+        .tvp-num-l:empty { display: none; }
+        .tvp-num-v { font-size: 66px; font-weight: 700; }
+        .tvp-name { display: flex; flex-direction: column; justify-content: center; padding: 0 26px 0 28px; }
+        .tvp-flag { display: flex; align-items: center; padding-right: 26px; }
+        .tvp-sep { width: 1px; margin: 18px 0; background: var(--tv-line); }
+        .tvp-info { max-width: 470px; display: flex; align-items: center; padding: 0 28px; font-size: 29px; font-weight: 600; text-transform: uppercase; line-height: 1.15; }
+        .tvp-gap { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 30px; line-height: 1; }
+        .tvp-gap-l { font-size: 21px; font-weight: 600; text-transform: uppercase; text-align: center; margin-bottom: 6px; }
+        .tvp-gap-v { font-size: 46px; font-weight: 700; }
+        .tv-hide { display: none !important; }
+
+        /* Sol alt: bitişte sıralama */
+        #tvs { left: 65px; bottom: 55px; width: 360px; background: var(--tv-panel); border: 1px solid var(--tv-line); padding: 14px 0 8px; }
+        .tvs-title { font-size: 31px; font-weight: 700; text-transform: uppercase; line-height: 1; padding: 0 16px; }
+        .tvs-sub { font-size: 22px; font-weight: 600; text-transform: uppercase; padding: 6px 16px 12px; }
+        .tvs-head { font-size: 21px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 0 16px 6px; }
+        .tvs-row { height: 41px; display: grid; grid-template-columns: 30px 40px 1fr auto; align-items: center; gap: 6px; padding: 0 14px; font-size: 26px; font-weight: 700; }
+        .tvs-row .nm { text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tvs-row.r2 { grid-template-columns: 30px 40px 1fr 40px auto; }
+        .tvs-chg { font-size: 19px; font-weight: 700; text-align: center; }
+        .tvs-chg.up { color: var(--tv-green); } .tvs-chg.down { color: var(--tv-red); } .tvs-chg.same { opacity: 0.45; }
+        .tvs-row.lead .tvs-chg, .tvs-row.me .tvs-chg { color: #fff; opacity: 1; }
+        .tvs-row.lead { background: var(--tv-green); color: #fff; }
+        .tvs-row.me { background: var(--tv-navy); color: #fff; }
+        .tvs-dots { height: 16px; display: flex; justify-content: center; align-items: center; gap: 6px; }
+        .tvs-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--tv-navy); opacity: 0.4; }
+        .tvs-code { font-size: 15px; font-weight: 700; border: 1px solid currentColor; padding: 0 2px; text-align: center; }
+
+        /* Sağ kenar: dikey pist çubuğu */
+        #tvbar { left: 0; top: 0; width: 1920px; height: 1080px; }
+        .tvbar-track { position: absolute; left: 1737px; width: 10px; background: #fff; }
+        .tvbar-seg { position: absolute; left: 1737px; width: 10px; }
+        .tvbar-icon { position: absolute; left: 1722px; width: 40px; height: 40px; border-radius: 50%; background: var(--tv-navy); display: flex; align-items: center; justify-content: center; }
+        .tvbar-line { position: absolute; left: 1747px; width: 150px; height: 2px; background: rgba(255,255,255,0.95); }
+        .tvbar-sec { position: absolute; left: 1790px; font-size: 32px; font-weight: 700; transform: translateY(-50%); opacity: 0.3; }
+        .tvbar-sec.cur { opacity: 0.9; }
+        .tvbar-dot { position: absolute; left: 1724px; width: 36px; height: 36px; border-radius: 50%; border: 3px solid #fff; transform: translateY(-50%); }
+        .tvbar-turn { position: absolute; left: 1723px; width: 38px; height: 30px; background: var(--tv-navy); color: #fff; clip-path: polygon(50% 0, 100% 100%, 0 100%); display: flex; align-items: flex-end; justify-content: center; font-size: 18px; font-weight: 700; padding-bottom: 2px; }
+        .tvbar-tag { position: absolute; left: 1762px; width: 158px; height: 44px; display: flex; align-items: center; padding-left: 14px; transform: translateY(-50%); color: #fff; font-size: 33px; font-weight: 700; background: var(--tv-navy); }
+        .tvbar-tag.g { background: var(--tv-green); } .tvbar-tag.r { background: var(--tv-red); }
+        .tvbar-tag.small { height: 36px; font-size: 27px; width: 130px; }
+        .tvbar-best { position: absolute; left: 1612px; width: 118px; height: 44px; display: flex; align-items: center; justify-content: center; transform: translateY(-50%); background: rgba(31, 166, 74, 0.88); color: #fff; font-size: 25px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+        .tvbar-old { position: absolute; left: 1766px; transform: translateY(-50%); font-size: 30px; font-weight: 700; opacity: 0.55; }
+        /* Sektör geçişi: biten sektörün bandı ve sektör ivmesi etiketi */
+        .tvbar-band { position: absolute; left: 1729px; width: 26px; border-radius: 13px; background: rgba(22, 40, 107, 0.3); border: 2px solid var(--tv-navy); }
+        .tvbar-band.g { background: rgba(31, 166, 74, 0.45); border-color: var(--tv-green); }
+        .tvbar-band.r { background: rgba(215, 25, 31, 0.4); border-color: var(--tv-red); }
+        .tvbar-tag.sec { width: 158px; height: 38px; font-size: 28px; }
+        .tvbar-tag.sec b { font-size: 20px; font-weight: 600; opacity: 0.85; margin-right: 10px; }
+        /* Kritik seri: altıgen işaret (uçlarda ilk ve son dönüş) ve solunda toplam fark */
+        .tvcombo { position: absolute; left: 1718px; width: 48px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 0; color: #fff; background: var(--tv-red); clip-path: polygon(50% 0, 100% 24px, 100% calc(100% - 24px), 50% 100%, 0 calc(100% - 24px), 0 24px); }
+        .tvcombo.g { background: var(--tv-green); }
+        .tvcombo-n { font-size: 18px; font-weight: 700; line-height: 1; padding-top: 10px; }
+        .tvcombo-n:last-child { padding-top: 0; padding-bottom: 10px; }
+        .tvcombo-i { font-size: 40px; font-weight: 700; line-height: 1; display: flex; }
+        .tvcombo-tag { position: absolute; left: 1592px; width: 122px; height: 46px; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 32px; font-weight: 700; background: var(--tv-red); }
+        .tvcombo-tag.g { background: var(--tv-green); }
+
+        /* Elle açılan grafikler. Alt grafik: yarış başlığı, hava ve pist. Tam ekran: podyum, sonuç listesi */
+        #tvg-low { left: 65px; bottom: 90px; background: var(--tv-panel); border: 1px solid var(--tv-line); }
+        #tvg-full { left: 0; top: 0; width: 1920px; height: 1080px; }
+        .tvg-head { background: var(--tv-navy); color: #fff; text-transform: uppercase; font-weight: 700; padding: 14px 30px; font-size: 40px; line-height: 1.15; }
+        .tvg-title { min-width: 760px; max-width: 1240px; }
+        .tvg-title .tvg-head { font-size: 36px; font-weight: 600; padding: 14px 36px; }
+        .tvg-title-b { padding: 24px 36px 28px; }
+        .tvg-title-t { font-size: 92px; font-weight: 700; line-height: 1; text-transform: uppercase; overflow-wrap: anywhere; }
+        .tvg-title-t.long { font-size: 62px; }
+        .tvg-title-s { font-size: 40px; font-weight: 600; margin-top: 10px; text-transform: uppercase; }
+        .tvg-wx { width: 680px; }
+        .tvg-wx-row { min-height: 66px; display: flex; justify-content: space-between; align-items: center; gap: 30px; padding: 6px 30px; font-size: 38px; line-height: 1.1; text-transform: uppercase; border-top: 1px solid var(--tv-line); }
+        .tvg-wx-row span { font-weight: 500; white-space: nowrap; } .tvg-wx-row b { font-weight: 700; text-align: right; }
+        .tvg-pod-h { position: absolute; left: 100px; right: 100px; top: 70px; text-align: center; text-transform: uppercase; }
+        .tvg-pod-h1 { font-size: 76px; font-weight: 700; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tvg-pod-h2 { font-size: 38px; font-weight: 600; margin-top: 8px; }
+        .tvg-pod { position: absolute; bottom: 0; width: 500px; }
+        .tvg-pod-c { background: var(--tv-panel); padding: 20px 16px; text-align: center; text-transform: uppercase; border-bottom: 1px solid var(--tv-line); }
+        .tvg-pod-f { display: flex; justify-content: center; align-items: center; gap: 14px; min-height: 56px; font-size: 32px; font-weight: 700; }
+        .tvg-pod-n1 { font-size: 34px; font-weight: 500; line-height: 1; margin-top: 8px; min-height: 34px; }
+        .tvg-pod-n2 { font-size: 56px; font-weight: 700; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tvg-pod-t { font-size: 42px; font-weight: 600; line-height: 1.1; margin-top: 4px; }
+        .tvg-pod-b { display: flex; align-items: center; justify-content: center; background: var(--tv-navy); color: #fff; font-size: 150px; font-weight: 700; }
+        .tvg-pod.first .tvg-pod-b { background: var(--tv-green); }
+        .tvg-res { position: absolute; left: 230px; right: 230px; top: 90px; background: var(--tv-panel); border: 1px solid var(--tv-line); }
+        .tvg-res .tvg-head { display: flex; justify-content: space-between; align-items: center; gap: 30px; font-size: 50px; padding: 16px 28px; }
+        .tvg-res .tvg-head span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tvg-res .tvg-head span:last-child { font-size: 32px; font-weight: 600; white-space: nowrap; }
+        .tvg-row { height: 72px; display: grid; grid-template-columns: 70px 80px 80px 1fr 170px 170px 200px 170px; align-items: center; padding: 0 28px; font-size: 40px; font-weight: 600; border-top: 1px solid var(--tv-line); }
+        .tvg-row.t1 { grid-template-columns: 70px 80px 80px 1fr 220px 200px; }
+        .tvg-row.h { height: 48px; font-size: 27px; text-transform: uppercase; border-top: none; }
+        .tvg-row.lead { background: var(--tv-green); color: #fff; }
+        .tvg-row span:nth-child(n+5) { text-align: right; }
+        .tvg-row .tvs-code { justify-self: start; font-size: 26px; border-width: 2px; padding: 0 7px; line-height: 1.2; }
+        .tvg-row .nm { font-weight: 700; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* --- PARKUR PROFİLLERİ VE TV GRAFİK DÜĞMELERİ --- */
+        .cfg-box { margin-top: 25px; padding: 20px; border: 1px solid #dfe6e9; border-radius: 12px; background: #f8f9fa; }
+        .cfg-box h4 { margin-top: 0; color: #2d3436; }
+        .pk-turlar { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 25px; margin-bottom: 15px; }
+        .pk-turlar label { font-weight: 700; } .pk-turlar select:disabled { opacity: 0.55; cursor: not-allowed; }
+        .pk-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 8px 12px; background: #fff; border: 1px solid #dfe6e9; border-radius: 10px; margin-bottom: 8px; text-align: left; }
+        .pk-item b { color: #2d3436; }
+        .pk-btn { padding: 7px 14px; margin: 2px; font-size: 0.9em; }
+        .pk-form { margin-top: 14px; padding: 14px; background: #fff; border: 2px solid #74b9ff; border-radius: 10px; }
+        .pk-form label { display: inline-block; margin: 6px 8px; font-weight: 700; }
+        .pk-err { color: #d63031; font-weight: 700; min-height: 1.3em; margin: 6px 0; }
+        .tvg-btn.on { background: #1FA64A; color: #fff; }
+        .tvg-inp { flex: 1 1 140px; min-width: 0; padding: 12px !important; }
+
+        /* --- CEZA (DNF/DSQ/DNS) BUTONLARI VE DURUMLARI --- */
+        .penalty-row { margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+        .btn-penalty { background: #2d3436; color: #fff; border: none; padding: 8px 16px; font-size: 0.9em; }
+        .btn-penalty.btn-soft { background: #b2bec3; color: #2d3436; }
+        .btn-penalty.confirming { background: #d63031 !important; color: #fff !important; }
+        button:disabled { opacity: 0.3; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+        .status-dnf, .status-dsq, .status-dns { background: linear-gradient(135deg, #c0392b, #e74c3c); border-left-color: #2d3436; }
+        .penalty-cell { color: #d63031; font-weight: 900; letter-spacing: 1px; }
+        .chg-up { color: #00b894; font-weight: 800; } .chg-down { color: #d63031; font-weight: 800; } .chg-same { color: #b2bec3; font-weight: 800; }
+
+        /* --- BAĞLANTI DURUMU VE UYARI BALONU --- */
+        #connStatus { position: fixed; top: 12px; right: 150px; z-index: 1000; padding: 6px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 800; color: white; background: #95a5a6; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+        #connStatus.ok { background: #27ae60; } #connStatus.pending { background: #e67e22; } #connStatus.down { background: #c0392b; animation: connBlink 1s infinite; }
+        @keyframes connBlink { 50% { opacity: 0.55; } }
+        #toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); z-index: 10001; max-width: 90vw; padding: 14px 22px; border-radius: 10px; font-weight: 700; color: white; background: #c0392b; box-shadow: 0 8px 20px rgba(0,0,0,0.25); opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+        #toast.show { opacity: 1; } #toast.info { background: #2d3436; }
+        body.tv-mode #connStatus, body.tv-mode #toast { display: none !important; }
+
+        /* --- MOBİL / KÜÇÜK EKRAN DÜZELTMELERİ --- */
+        @media (max-width: 900px) {
+            body { 
+                display: block; 
+                padding: 10px; 
+                overflow-x: auto; 
+            }
+            .main-content { 
+                margin-left: 160px; 
+                text-align: center;
+            }
+            input[type="text"] { 
+                width: 140px !important; 
+            }
+            .live-display-container {
+                min-width: unset;
+                padding: 15px;
+            }
+            .timer-display { font-size: 3.5em; }
+            #connStatus { top: 52px; right: 10px; }
+            #liveDifference { font-size: 4.5em; }
+            .config-area { padding: 10px; } .cfg-box { padding: 10px; } .pk-form { padding: 8px; }
+            .cfg-box select { max-width: 100%; padding: 10px; font-size: 1em; }
+            .pk-form label { display: block; margin: 8px 0; } .cfg-box input[type="text"] { max-width: 100%; box-sizing: border-box; }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+</head>
+<body>
+
+    <button onclick="toggleTVMode()" style="position: absolute; top:10px; right:10px; background:#2980b9; color:white; border:none; padding:8px 15px; border-radius:5px; font-weight:bold; cursor:pointer; z-index:1000;">📺 TV MODU</button>
+    <button id="tv-exit-btn" onclick="toggleTVMode()">❌ TV MODUNDAN ÇIK</button>
+    <div id="connStatus">● Bağlanıyor…</div>
+    <div id="toast"></div>
+
+    <!-- TV MODU: 1920x1080 sahne (ekrana göre ölçeklenir) -->
+    <div id="tv-stage" aria-hidden="true">
+        <div id="tvbar" class="tvx"></div>
+
+        <div id="tvp" class="tvx tv-from-left">
+            <div class="tvp-num"><div id="tvp-num-l" class="tvp-num-l"></div><div id="tvp-num-v" class="tvp-num-v"></div></div>
+            <div class="tvp-name"><div id="tvp-first" class="tvn-first"></div><div class="tvn-lastrow"><span id="tvp-last" class="tvn-last"></span><span id="tvp-bib" class="tvn-bib"></span></div></div>
+            <div class="tvp-flag"><div id="tvp-flag" class="tvn-flag"></div></div>
+            <div id="tvp-info-sep" class="tvp-sep"></div>
+            <div id="tvp-info" class="tvp-info"></div>
+            <div id="tvp-gap-sep" class="tvp-sep"></div>
+            <div id="tvp-gap" class="tvp-gap"><div class="tvp-gap-l">1. tur liderine</div><div id="tvp-gap-v" class="tvp-gap-v"></div></div>
+        </div>
+
+        <div id="tvs" class="tvx tv-from-left"></div>
+        <div id="tvb-sectors" class="tvx tv-from-right"></div>
+        <div id="tvb-adv" class="tvx tv-from-right"><div class="tvb-adv-h">Start avantajı</div><div id="tvb-adv-box" class="tvb-adv-box"></div></div>
+        <div id="tvb-over" class="tvx"></div>
+        <div id="tvb-name" class="tvx tv-from-right">
+            <div id="tvb-rank" class="tvb-rank"></div>
+            <div><div id="tvb-first" class="tvn-first"></div><div class="tvn-lastrow"><span id="tvb-last" class="tvn-last"></span><span id="tvb-bib" class="tvn-bib"></span></div></div>
+            <div id="tvb-flag" class="tvn-flag"></div>
+        </div>
+        <div id="tvb-box" class="tvx tv-from-right"></div>
+
+        <div id="tvg-low" class="tvx tv-from-left"></div>
+        <div id="tvg-full" class="tvx tv-from-bottom"></div>
+    </div>
+
+    <div class="track-container">
+        <div id="modeDisplay">MOD: HAZIR</div>
+        <div class="track-line-wrapper">
+            <div id="trackMarkers"></div> 
+            <div class="track-line"><div id="trackSegments"></div></div>
+            <div id="turnIndicator" class="turn-indicator"><div id="deltaBubble" class="delta-bubble" style="display:none;"></div></div>
+        </div>
+        <div class="turn-number-container"><span id="turnNumberDisplay" class="turn-number">0</span><span class="turn-label">DÖNÜŞ</span><div id="trackCourse" style="font-size:0.85em; font-weight:700; color:#0984e3; margin-top:6px;"></div></div>
+    </div>
+
+    <div class="main-content">
+        <h1>Alp Disiplini Kronometre</h1>
+        <div style="margin-bottom: 20px; display:flex; justify-content:center; gap:10px;">
+            <input type="text" id="newRacerName" placeholder="Örn: M. Shiffrin (USA)" style="padding:10px; width: 200px;">
+            <input type="text" id="newRacerDesc" placeholder="Açıklama (Opsiyonel)" style="padding:10px; width: 200px;">
+            <button onclick="addRacer()">Yarışmacı Ekle</button>
+            <button onclick="resetAll(this)" style="background:#666; color:white; transition: 0.3s;">Reset</button>
+            <button data-label="↩ Reset'i Geri Al" onclick="confirmAction(this, () => sendMessage('reset_geri_al'))" style="background:#8e7cc3; color:white;" title="Son Reset'ten önce alınan yedeği geri yükler">↩ Reset'i Geri Al</button>
+        </div>
+        <hr>
+        <div id="controlPanel">
+            <select id="racerSelect" class="racer-select" style="padding:10px; font-size:1.1em;"></select>
+            <br><br>
+            <button class="btn-start" onpointerdown="sendStartSignal(1)">1. Tur Başlat</button>
+            <button class="btn-turn" id="btnTurn" onpointerdown="recordTurn()">DÖNÜŞ (TURN)</button>
+            <div style="margin-top:10px; font-size:0.8em; color:gray;">Manuel Kontroller</div>
+            <span id="gateButtons"></span>
+            <button class="btn-finish" onpointerdown="sendFinishSignal()" style="padding: 8px 16px; font-size:0.9em;">Bitiş</button>
+            <br><br>
+            <button class="btn-start" style="background:#6f42c1;" onpointerdown="sendStartSignal(2)">2. Tur Başlat</button>
+            <div class="penalty-row">
+                <button class="btn-penalty" id="btnDNF" data-label="DNF" onclick="confirmAction(this, () => sendPenalty('DNF'))" title="Bitiremedi (koşudaki yarışmacı)">DNF</button>
+                <button class="btn-penalty" id="btnDSQ" data-label="DSQ" onclick="confirmAction(this, () => sendPenalty('DSQ'))" title="Diskalifiye">DSQ</button>
+                <button class="btn-penalty" id="btnDNS" data-label="DNS" onclick="confirmAction(this, () => sendPenalty('DNS'))" title="Start almadı">DNS</button>
+                <button class="btn-penalty btn-soft" id="btnCancelRun" data-label="Koşuyu İptal Et" onclick="confirmAction(this, () => sendRacerCommand('kosu_iptal'))" title="Koşuyu siler, yarışmacı aynı turu yeniden koşabilir">Koşuyu İptal Et</button>
+                <button class="btn-penalty btn-soft" id="btnClearPenalty" data-label="Cezayı Kaldır" onclick="confirmAction(this, () => sendRacerCommand('ceza_kaldir'))" title="Yanlışlıkla verilen DNF/DSQ/DNS'yi geri alır">Cezayı Kaldır</button>
+            </div>
+        </div>
+        <div class="current-racer" id="currentRacerInfo">Seçili Yarışmacı: ---</div>
+        <div class="live-display-container">
+            <div class="timer-display" id="currentTimer">00:00.00</div>
+            <div id="mainRankDisplay" style="margin-top:5px; height:40px;"></div>
+            <div id="liveDifference" class="diff-zero">---</div> 
+            <div id="referenceLabel" style="font-size: 1.2em; color: gray; font-weight:bold;"></div>
+        </div>
+        <div id="currentTimes"></div>
+        <div style="display:flex; gap:20px; flex-wrap:wrap;">
+            <div style="flex:1; min-width:300px;">
+                <h2>1. Tur</h2>
+                <table><thead><tr><th>Sıra</th><th>No</th><th>İsim</th><th>Süre</th></tr></thead><tbody id="leaderboard1"></tbody></table>
+            </div>
+            <div style="flex:1; min-width:300px;">
+                <h2>2. Tur</h2>
+                <table><thead><tr><th>Sıra</th><th>No</th><th>İsim</th><th>Toplam</th><th>Fark</th><th title="1. tura göre kazanılan / kaybedilen sıra">Değişim</th></tr></thead><tbody id="leaderboard2"></tbody></table>
+            </div>
+        </div>
+        <h2>2. Tur Sıralaması</h2>
+        <table style="width:50%;"><thead><tr><th>No</th><th>İsim</th><th>1. Tur</th></tr></thead><tbody id="secondRoundQueue"></tbody></table>
+
+        <div class="config-area">
+            <h3>Parkur ve Yayın Ayarları</h3>
+            <div class="cfg-box" style="margin-top:0;">
+                <h4>Parkur Profilleri</h4>
+                <div class="pk-turlar">
+                    <label>1. Tur: <select id="pkTur1" onchange="selectCourse(1, this)"></select></label>
+                    <label>2. Tur: <select id="pkTur2" onchange="selectCourse(2, this)"></select></label>
+                </div>
+                <div id="pkList"></div>
+                <button class="pk-btn" id="pkNew" onclick="openCourseForm(null)">+ Yeni Profil</button>
+                <div id="pkForm" class="pk-form" style="display:none;"></div>
+            </div>
+            <div class="cfg-box">
+                <h4>TV Grafikleri</h4>
+                <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                    <input type="text" id="tvWeather" class="tvg-inp" maxlength="80" placeholder="Hava (Örn: Parçalı bulutlu)">
+                    <input type="text" id="tvTemp" class="tvg-inp" maxlength="80" placeholder="Sıcaklık (Örn: -4)">
+                    <input type="text" id="tvSnow" class="tvg-inp" maxlength="80" placeholder="Kar (Örn: Sert)">
+                </div>
+                <button class="pk-btn tvg-btn" data-g="baslik" onclick="toggleTvGraphic('baslik')">Yarış Başlığı (T)</button>
+                <button class="pk-btn tvg-btn" data-g="hava" onclick="toggleTvGraphic('hava')">Hava ve Pist (H)</button>
+                <button class="pk-btn tvg-btn" data-g="podyum" onclick="toggleTvGraphic('podyum')">Podyum (P)</button>
+                <button class="pk-btn tvg-btn" data-g="sonuc" onclick="toggleTvGraphic('sonuc')">Sonuç Listesi (S)</button>
+                <div style="font-size:0.85em; margin-top:8px;">Yarış adı ve yer aşağıdaki raporlama kutusundan alınır.</div>
+            </div>
+            <br>
+            <button onclick="setLastRunAsReference(this)" style="background:#2ecc71; color:white; font-weight:bold; transition: 0.3s;">🏁 SON YARIŞÇIYI REFERANS YAP</button>
+            <button onclick="resetReferenceData(this)" style="background:#e67e22; color:white; transition: 0.3s;">Referans Verisini SİL</button>
+            <div style="margin-top: 25px; padding: 20px; border: 1px solid #dfe6e9; border-radius: 12px; background: #f8f9fa;">
+                <h4 style="margin-top:0; color:#2d3436;">Raporlama (PDF / CSV)</h4>
+                <input type="text" id="pdfReportTitle" placeholder="Yarış adı — PDF ve TV başlığı (Örn: Türkiye Şampiyonası)" maxlength="80" style="width: 100%; padding: 12px; margin-bottom: 10px; box-sizing: border-box; border-radius: 8px; border: 1px solid #ccc;">
+                <input type="text" id="tvLocation" placeholder="Yer — TV'de görünür (Örn: Palandöken)" maxlength="80" style="width: 100%; padding: 12px; margin-bottom: 15px; box-sizing: border-box; border-radius: 8px; border: 1px solid #ccc;">
+                <div style="display: flex; gap: 10px;">
+                    <button onclick="downloadResultsPDF()" style="flex:1; background:#c0392b; color:white; padding: 12px; font-weight:bold; border-radius:8px; border:none; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">📄 PDF İNDİR</button>
+                    <button onclick="downloadResultsCSV()" style="flex:1; background:#27ae60; color:white; padding: 12px; font-weight:bold; border-radius:8px; border:none; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">📊 CSV İNDİR</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const WS_URL = "ws://YOUR_IP:8765"; // LÜTFEN IP'Yİ KONTROL ET
+        let socket;
+        let allRacers = {};
+        let activeRacerId = null;
+
+        let animationFrameId;
+        let localStartTimeRef = 0;
+        let isTimerRunning = false;
+        let lastServerDiff = "---"; 
+        let lastServerDiffVal = 0.0;
+        let lastServerRef = "";     
+
+        let currentTurnCount = 0;
+        let totalTurns = 40;   // Çubukta gösterilen turun dönüş sayısı (parkur profilinden gelir) 
+        let referenceTurnTimes = []; 
+        let currentRunTurnTimes = [];
+        let lastGapToLeader = 0.0;
+        let turnColors = [];
+
+
+        // DÜZELTME 1: Saat senkronizasyonu
+        // isTimingMaster: Bu cihaz Start'a basan (zaman ölçen) cihaz mı?
+        // localRunOffsetMs: 2. turda saat T1+T2 gösterdiği için, net tur süresini bulmak üzere çıkarılan T1 süresi
+        let isTimingMaster = false;
+        let timingMasterTurn = 1;
+        let localRunOffsetMs = 0;
+
+        // --- KRONOMETRE SAATİ ---
+        // Süreler Date.now() yerine monoton saatle (performance.now) ölçülür: telefonun saati koşu
+        // sırasında internetten otomatik ayarlansa bile süre kaymaz. Değer yine duvar saati
+        // cinsindendir (timeOrigin + now), böylece sayfa yenilenince kayıtlı başlangıç anı geçerli kalır.
+        // Bazı telefonlarda performance.now() ekran kapalıyken / cihaz uykudayken durabilir; bu yüzden
+        // duvar saatiyle fark 1 saniyeyi aşarsa (uyku sonrası) saat duvar saatine yeniden hizalanır.
+        const CLOCK_RESYNC_MS = 1000;
+        const HAS_MONO_CLOCK = typeof performance !== 'undefined' && typeof performance.now === 'function' && typeof performance.timeOrigin === 'number';
+        let clockCorrectionMs = 0;
+        function clockNow() {
+            if (!HAS_MONO_CLOCK) return Date.now();
+            const mono = performance.timeOrigin + performance.now() + clockCorrectionMs;
+            const drift = Date.now() - mono;
+            if (Math.abs(drift) > CLOCK_RESYNC_MS) {
+                clockCorrectionMs += drift;
+                return mono + drift;
+            }
+            return mono;
+        }
+
+        // Bu koşuda gönderilen kapı sinyalleri (çift kayıt koruması)
+        let sentGates = new Set();
+        const GATE_ORDER = { 'Kapı 1': 1, 'Kapı 2': 2, 'Kapı 3': 3, 'Kapı 4': 4, 'Bitiş': 5 };
+
+        // --- YARDIMCILAR ---
+        function escapeHtml(v) {
+            return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+        function lsGet(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } }
+        function lsSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+        function lsDel(key) { try { localStorage.removeItem(key); } catch (e) {} }
+        const LS_RUN = 'alp_run_state_v1';      // Zaman ustası cihazın aktif koşu durumu
+        const LS_REF_OLD = 'alp_reference_v1';  // Profil öncesi tek referans (bir kez yeni yapıya taşınır)
+        const LS_REFS = 'alp_reference_v2';     // Parkur başına referans: { "profilId:dönüş": [süreler] }
+        const LS_SETTINGS = 'alp_settings_v1';  // Profil öncesi kapı ayarları (yeni profil formunu doldurur)
+        const LS_COURSE = 'alp_parkur_v1';      // Sunucudan gelen son parkur bilgisi
+        const LS_PENDING = 'alp_pending_v1';    // Henüz onaylanmamış sinyaller
+
+        let toastTimeout;
+        function showToast(msg, isError = true) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.className = 'show' + (isError ? '' : ' info');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => { el.className = isError ? '' : 'info'; }, 3500);
+        }
+
+        // --- GÜVENİLİR MESAJLAŞMA ---
+        // Süre kaydını etkileyen komutlar sunucudan onay (ack) gelene kadar saklanır ve
+        // bağlantı koparsa yeniden gönderilir. Sunucu msg_id ile tekrarları ayıklar.
+        const RELIABLE_ACTIONS = new Set(['ekle', 'start_signal', 'start_signal_tur_2', 'lap_signal', 'finish_signal', 'reset_all',
+                                          'ceza', 'ceza_kaldir', 'kosu_iptal', 'reset_geri_al',
+                                          'parkur_kaydet', 'parkur_sil', 'parkur_sec', 'tv_bilgi']);
+        // Sayfa yenilendikten sonra asla otomatik tekrar gönderilmemesi gereken komutlar
+        const NO_PERSIST_ACTIONS = new Set(['reset_all', 'reset_geri_al', 'parkur_kaydet', 'parkur_sil', 'parkur_sec', 'tv_bilgi']);
+        const CEZA_DURUMLARI = ['DNF', 'DSQ', 'DNS'];
+        const isCeza = (r) => !!r && CEZA_DURUMLARI.includes(r.durum);
+        const PENDING_MAX_AGE_MS = 10 * 60 * 1000;
+        const RESEND_AFTER_MS = 2000;
+        let pendingMsgs = new Map();
+
+        (function loadPending() {
+            const saved = lsGet(LS_PENDING, []);
+            const now = Date.now();
+            if (Array.isArray(saved)) saved.forEach(p => {
+                // Eski veya tehlikeli (reset) mesajlar sayfa yenilemesinden sonra tekrar gönderilmez
+                if (p && p.msg_id && !NO_PERSIST_ACTIONS.has(p.action) && now - (p._ts || 0) < PENDING_MAX_AGE_MS) {
+                    delete p._sentAt;
+                    pendingMsgs.set(p.msg_id, p);
+                }
+            });
+        })();
+        function persistPending() { lsSet(LS_PENDING, [...pendingMsgs.values()].filter(p => !NO_PERSIST_ACTIONS.has(p.action))); }
+        function newMsgId() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
+        function hasPendingAction(prefix) { return [...pendingMsgs.values()].some(p => p.action.startsWith(prefix)); }
+        function hasPendingFor(racerId) { return [...pendingMsgs.values()].some(p => p.yarismaci_id === racerId); }
+
+        function rawSend(obj) {
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                try { socket.send(JSON.stringify(obj)); return true; } catch (e) { return false; }
+            }
+            return false;
+        }
+
+        function sendMessage(act, d = {}) {
+            const msg = { action: act, ...d };
+            if (!RELIABLE_ACTIONS.has(act)) { rawSend(msg); return; }  // clock_sync / sync_* : kayıp önemsiz
+            msg.msg_id = newMsgId();
+            msg._ts = Date.now();
+            pendingMsgs.set(msg.msg_id, msg);
+            persistPending();
+            if (rawSend(msg)) msg._sentAt = Date.now();
+            updateConnStatus();
+        }
+
+        function flushPending(force) {
+            const now = Date.now();
+            pendingMsgs.forEach(p => {
+                if (force || !p._sentAt || now - p._sentAt > RESEND_AFTER_MS) {
+                    if (rawSend(p)) p._sentAt = now;
+                }
+            });
+        }
+        setInterval(() => { flushPending(false); updateConnStatus(); }, 1000);
+
+        function handleAck(data) {
+            if (!data.msg_id || !pendingMsgs.has(data.msg_id)) return;
+            const act = pendingMsgs.get(data.msg_id).action;
+            pendingMsgs.delete(data.msg_id);
+            if (act.startsWith('parkur_')) onCourseAck(act, data);
+            persistPending();
+            updateConnStatus();
+            if (data.hata && data.mesaj) showToast(data.mesaj);
+            else if (data.mesaj && /Reset geri alındı|Yedek:|işaretlendi|kaldırıldı|iptal edildi|^Parkur/.test(data.mesaj)) showToast(data.mesaj, false);
+        }
+
+        function updateConnStatus() {
+            const el = document.getElementById('connStatus');
+            if (!el) return;
+            const open = socket && socket.readyState === WebSocket.OPEN;
+            const n = pendingMsgs.size;
+            if (!open) { el.className = 'down'; el.textContent = n ? `● BAĞLANTI YOK · ${n} sinyal bekliyor` : '● BAĞLANTI YOK'; }
+            else if (n) { el.className = 'pending'; el.textContent = `● Bağlı · ${n} sinyal gönderiliyor`; }
+            else { el.className = 'ok'; el.textContent = '● Bağlı'; }
+        }
+
+        // Zaman ustası cihaz yerel koşuyu, sinyalleri henüz sunucuya ulaşmadıysa durdurmamalı
+        function keepLocalRun() { return isTimingMaster && isTimerRunning && activeRacerId && hasPendingFor(activeRacerId); }
+
+        // --- KOŞU DURUMUNU KAYDET / GERİ YÜKLE (sayfa yenilense de dönüş takibi kaybolmasın) ---
+        function saveRunState() {
+            if (!isTimingMaster || !isTimerRunning || !activeRacerId) return;
+            lsSet(LS_RUN, {
+                racerId: activeRacerId, turn: timingMasterTurn,
+                startRef: localStartTimeRef, offset: localRunOffsetMs,
+                turnCount: currentTurnCount, turnTimes: currentRunTurnTimes, turnColors: turnColors,
+                sentGates: [...sentGates], recentDeltas: window.recentDeltas || [], lastGap: lastGapToLeader,
+                streakType, streakCount, streakStartTurn, streakStartGap, streakLastGap, savedAt: Date.now()
+            });
+        }
+
+        function restoreRunState(st) {
+            setTrackTurn(st.turn);
+            resetTurnBar();
+            localStartTimeRef = st.startRef;
+            localRunOffsetMs = st.offset || 0;
+            currentTurnCount = st.turnCount || 0;
+            currentRunTurnTimes = Array.isArray(st.turnTimes) ? st.turnTimes : [];
+            turnColors = Array.isArray(st.turnColors) ? st.turnColors : [];
+            sentGates = new Set(Array.isArray(st.sentGates) ? st.sentGates : []);
+            window.recentDeltas = Array.isArray(st.recentDeltas) ? st.recentDeltas : [];
+            lastGapToLeader = st.lastGap || 0;
+            streakType = st.streakType || 'none'; streakCount = st.streakCount || 0;
+            streakStartTurn = st.streakStartTurn || 0; streakStartGap = st.streakStartGap || 0; streakLastGap = st.streakLastGap || 0;
+
+            const pct = Math.min(100, (currentTurnCount / totalTurns) * 100);
+            const lastColor = turnColors.length ? turnColors[turnColors.length - 1] : '#444';
+            const indicator = document.getElementById('turnIndicator');
+            indicator.style.top = pct + '%'; indicator.style.backgroundColor = lastColor;
+            document.getElementById('turnNumberDisplay').textContent = currentTurnCount;
+            updateTrackGradient();
+            startSmoothTimer();
+            isTimingMaster = true;
+            timingMasterTurn = st.turn;
+            tvAdoptLocalRun();
+            showToast(`Koşu geri yüklendi (${currentTurnCount}. dönüş). Bu cihaz süreyi tutmaya devam ediyor.`, false);
+        }
+
+        function clearStaleRunState(racers) {
+            const st = lsGet(LS_RUN, null);
+            if (!st) return;
+            const sr = racers.find(r => r.id === st.racerId);
+            const stillRunning = sr && sr.durum === 'AKTIF' && parseInt(sr.aktif_tur) === st.turn;
+            // Bu koşuda verilen DNF/DSQ geri alınırsa koşu kaldığı yerden sürebilsin diye durum saklanır
+            const undoablePenalty = isCeza(sr) && sr.ceza_turu === st.turn && sr.ceza_geri_alinabilir;
+            if (!stillRunning && !undoablePenalty && !hasPendingFor(st.racerId)) lsDel(LS_RUN);
+        }
+
+        function getRunOffsetMs(racer, turn) {
+            if (turn !== 2 || !racer) return 0;
+            const t1 = parseTimeStr(racer.tablo_1_bilgi?.sure);
+            return t1 < 99999999 ? Math.round(t1 * 1000) : 0;
+        }
+
+        // Zaman ustası cihaz, net tur süresini 500ms'de bir sunucuya bildirir
+        setInterval(() => {
+            if (!isTimingMaster || !isTimerRunning || !activeRacerId) return;
+            const netElapsedSec = (clockNow() - localStartTimeRef - localRunOffsetMs) / 1000.0;
+            sendMessage('clock_sync', { yarismaci_id: activeRacerId, tur: timingMasterTurn, elapsed: netElapsedSec });
+        }, 500);
+
+        let gateTurns = [10, 20];   // Çubukta gösterilen turun kapı dönüşleri
+        let finishTurn = 40;
+
+        // --- PARKUR PROFİLLERİ ---
+        // Profiller sunucuda durur; her turun kendi parkuru vardır (2. tur ayrıca seçilmezse 1. turunki).
+        const DEFAULT_COURSE = { id: '', ad: '', donus: 40, kapilar: [10, 20] };
+        const isCourse = (c) => !!c && c.donus > 0 && Array.isArray(c.kapilar) && c.kapilar.length > 0;
+        let courseInfo = { profiller: [], turlar: { 1: DEFAULT_COURSE, 2: DEFAULT_COURSE }, tur_2_ayni: true, kilitli: {} };
+        (function loadCourse() {
+            const c = lsGet(LS_COURSE, null);
+            if (c && c.turlar && isCourse(c.turlar[1]) && isCourse(c.turlar[2])) courseInfo = c;
+        })();
+        let trackTurn = 1, trackSig = '', courseSig = '', editingCourseId = null;
+        let currentRunRefKey = null;   // currentRunTurnTimes hangi parkurda koşuldu?
+
+        function courseOf(turn) { return courseInfo.turlar[parseInt(turn) === 2 ? 2 : 1]; }
+        function gateLabels(turn) { return courseOf(turn).kapilar.map((_, i) => `Kapı ${i + 1}`); }
+        // Turun sektörleri: { ad: 'S1', lb: 'Kapı 1', a: başlangıç dönüşü, z: bitiş dönüşü }
+        function sectorsOf(turn) {
+            const c = courseOf(turn), ends = [...c.kapilar, c.donus];
+            return ends.map((z, i) => ({ ad: `S${i + 1}`, lb: i < c.kapilar.length ? `Kapı ${i + 1}` : 'Bitiş', a: i ? ends[i - 1] : 0, z }));
+        }
+        // Dönüş sayısı da anahtarda: profil farklı dönüş sayısıyla düzenlenirse eski referans kullanılmaz
+        function refKeyOf(course) { return `${course.id}:${course.donus}`; }
+
+        // Sol çubuk, kapı tuşları ve referans, gösterilen turun parkuruna göre ayarlanır
+        function setTrackTurn(turn) {
+            trackTurn = parseInt(turn) === 2 ? 2 : 1;
+            const c = courseOf(trackTurn);
+            const sig = JSON.stringify([c, trackTurn]);
+            if (sig === trackSig) return;
+            trackSig = sig;
+            totalTurns = finishTurn = c.donus;
+            gateTurns = c.kapilar.slice();
+            const ref = lsGet(LS_REFS, {})[refKeyOf(c)];
+            referenceTurnTimes = Array.isArray(ref) ? ref : [];
+            document.getElementById('gateButtons').innerHTML = gateTurns.map((_, i) =>
+                `<button class="btn-gate" onpointerdown="sendSignal('Kapı ${i + 1}')" style="padding: 8px 16px; font-size:0.9em;">Kapı ${i + 1}</button>`).join(' ');
+            drawTrackMarkers();
+            updateTrackGradient();
+            updateModeDisplay();
+        }
+
+        function saveReference(key, times) {
+            const refs = lsGet(LS_REFS, {}) || {};
+            if (times && times.length) refs[key] = times; else delete refs[key];
+            lsSet(LS_REFS, refs);
+            if (key === refKeyOf(courseOf(trackTurn))) referenceTurnTimes = times ? [...times] : [];
+            updateModeDisplay();
+        }
+
+        // Profil öncesinden kalan tek referansı, dönüş sayısı uyan ilk parkura taşır
+        function migrateOldReference() {
+            const old = lsGet(LS_REF_OLD, null);
+            if (!Array.isArray(old) || !old.length) return;
+            const c = [courseOf(1), ...courseInfo.profiller].find(c => c.id && c.donus === old.length);
+            if (!c) return;
+            if (!lsGet(LS_REFS, {})[refKeyOf(c)]) saveReference(refKeyOf(c), old);
+            lsDel(LS_REF_OLD);
+        }
+
+        function applyCourseInfo(p) {
+            if (!p || !p.turlar || !isCourse(p.turlar[1]) || !isCourse(p.turlar[2]) || !Array.isArray(p.profiller)) return;
+            courseInfo = p;
+            lsSet(LS_COURSE, p);
+            migrateOldReference();
+            setTrackTurn(isTimingMaster && isTimerRunning ? timingMasterTurn : trackTurn);
+            renderCourses();
+        }
+
+        function courseSummary(c) {
+            return `${c.donus} dönüş · ${c.kapilar.length + 1} sektör · Kapılar: ${c.kapilar.map(k => k + '.').join(', ')}`;
+        }
+
+        function renderCourses() {
+            const sig = JSON.stringify(courseInfo);
+            if (sig === courseSig) return;
+            courseSig = sig;
+            const { profiller, turlar, tur_2_ayni, kilitli } = courseInfo;
+            const opts = (sel) => {
+                // Yarışta kullanılan parkur kütüphanede yoksa (eski kayıt) yine de adıyla görünsün
+                const extra = profiller.some(c => c.id === sel.id) ? '' : `<option value="${escapeHtml(sel.id)}" selected>${escapeHtml(sel.ad || 'Eski kayıt')}</option>`;
+                return extra + profiller.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.ad)}</option>`).join('');
+            };
+            const s1 = document.getElementById('pkTur1'), s2 = document.getElementById('pkTur2');
+            s1.innerHTML = opts(turlar[1]); s1.value = turlar[1].id;
+            s2.innerHTML = '<option value="ayni">1. tur ile aynı</option>' + (tur_2_ayni ? profiller.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.ad)}</option>`).join('') : opts(turlar[2]));
+            s2.value = tur_2_ayni ? 'ayni' : turlar[2].id;
+            [[s1, 1], [s2, 2]].forEach(([el, t]) => { el.disabled = !!kilitli[t]; el.title = kilitli[t] ? `${t}. tur başladığı için parkuru değiştirilemez` : ''; });
+
+            const usedIn = (c) => [1, 2].filter(t => turlar[t].id === c.id);
+            document.getElementById('pkList').innerHTML = profiller.map(c => {
+                const locked = usedIn(c).some(t => kilitli[t]);
+                const id = escapeHtml(c.id);
+                return `<div class="pk-item"><span><b>${escapeHtml(c.ad)}</b><br><small>${courseSummary(c)}</small></span><span>`
+                    + (locked ? '<small>Bu yarışta koşuluyor</small>'
+                        : `<button class="pk-btn" onclick="openCourseForm('${id}')">Düzenle</button>`
+                        + (usedIn(c).length ? '' : `<button class="pk-btn" data-label="Sil" onclick="confirmAction(this, () => sendMessage('parkur_sil', { parkur_id: '${id}' }))">Sil</button>`))
+                    + '</span></div>';
+            }).join('');
+        }
+
+        function selectCourse(turn, el) {
+            sendMessage('parkur_sec', { hedef_tur: turn, parkur_id: el.value === 'ayni' ? null : el.value });
+        }
+
+        function onCourseAck(act, data) {
+            if (data.hata) {
+                courseSig = ''; renderCourses();   // reddedilen seçim ekranda kalmasın
+                if (act === 'parkur_kaydet') courseFormError(data.mesaj);
+            } else if (act === 'parkur_kaydet') closeCourseForm();
+        }
+
+        function openCourseForm(id) {
+            let c = courseInfo.profiller.find(x => x.id === id);
+            if (!c) {
+                // Yeni profil: varsa bu tarayıcıdaki eski kapı ayarlarıyla başla
+                const old = lsGet(LS_SETTINGS, null) || {};
+                const ok = old.finish > 0 && old.gate1 > 0 && old.gate2 > old.gate1 && old.finish > old.gate2;
+                c = { id: '', ad: '', donus: ok ? old.finish : 40, kapilar: ok ? [old.gate1, old.gate2] : [10, 20] };
+            }
+            editingCourseId = c.id;
+            const f = document.getElementById('pkForm');
+            f.innerHTML = `<label>Ad: <input type="text" id="pkAd" maxlength="40" placeholder="Slalom" style="width:180px;"></label>
+                <label>Dönüş: <input type="number" id="pkDonus" class="trigger-input" min="2" max="200" value="${c.donus}"></label>
+                <label>Sektör: <select id="pkSektor" onchange="courseFormSectors()">${[2, 3, 4, 5].map(n => `<option${n === c.kapilar.length + 1 ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+                <div id="pkKapilar"></div><div id="pkErr" class="pk-err"></div>
+                <button class="pk-btn" style="background:#2ecc71; color:white;" onclick="saveCourseForm()">Kaydet</button>
+                <button class="pk-btn" onclick="closeCourseForm()">Vazgeç</button>`;
+            document.getElementById('pkAd').value = c.ad;
+            drawCourseGates(c.kapilar);
+            f.oninput = () => courseFormError('');
+            f.style.display = 'block';
+            document.getElementById('pkAd').focus();
+        }
+        function drawCourseGates(gates) {
+            document.getElementById('pkKapilar').innerHTML = gates.map((k, i) =>
+                `<label>Kapı ${i + 1}: <input type="number" class="trigger-input pk-kapi" min="1" max="199" value="${k}">. dönüş</label>`).join('');
+        }
+        // Sektör sayısı değişince kapılar parkura eşit aralıklarla dağıtılır
+        function courseFormSectors() {
+            const n = parseInt(document.getElementById('pkSektor').value), d = parseInt(document.getElementById('pkDonus').value) || 40;
+            drawCourseGates(Array.from({ length: n - 1 }, (_, i) => Math.max(i + 1, Math.round(d * (i + 1) / n))));
+        }
+        function courseFormError(msg) { const el = document.getElementById('pkErr'); if (el) el.textContent = msg.replace(/^Hata: /, ''); }
+        function closeCourseForm() { const f = document.getElementById('pkForm'); f.style.display = 'none'; f.innerHTML = ''; editingCourseId = null; }
+        function saveCourseForm() {
+            const ad = document.getElementById('pkAd').value.trim();
+            const donus = Number(document.getElementById('pkDonus').value);
+            const kapilar = [...document.querySelectorAll('.pk-kapi')].map(e => Number(e.value));
+            if (!ad) return courseFormError('Profile bir ad yaz.');
+            if (!Number.isInteger(donus) || donus < 2 || donus > 200) return courseFormError('Dönüş sayısı 2 ile 200 arasında olmalı.');
+            const all = [0, ...kapilar, donus];
+            if (all.some((v, i) => !Number.isInteger(v) || (i && v <= all[i - 1]))) return courseFormError('Kapılar artan sırada ve bitişten önce olmalı.');
+            if (hasPendingAction('parkur_kaydet')) return courseFormError('Önceki kayıt sunucudan onay bekliyor.');
+            sendMessage('parkur_kaydet', { parkur: { id: editingCourseId, ad, donus, kapilar } });
+        }
+
+        // --- TV BİLGİLERİ VE ELLE AÇILAN GRAFİKLER (sunucu üzerinden tüm ekranlarda ortak) ---
+        const TV_INFO_FIELDS = { baslik: 'pdfReportTitle', yer: 'tvLocation', hava: 'tvWeather', sicaklik: 'tvTemp', kar: 'tvSnow' };
+        const LS_TV_INFO = 'alp_tv_info_v1';
+        let tvInfoTimer = null, tvInfoDirty = {}, tvInfoPushed = false;
+        let tvGraphic = null, tvGraphicAt = 0;   // null | 'baslik' | 'hava' | 'podyum' | 'sonuc'
+
+        function initTvInfo() {
+            const saved = lsGet(LS_TV_INFO, {}) || {};
+            if (saved.title !== undefined) { saved.baslik = saved.title; saved.yer = saved.location; }  // eski biçim
+            Object.entries(TV_INFO_FIELDS).forEach(([k, id]) => {
+                const el = document.getElementById(id);
+                if (saved[k]) el.value = saved[k];
+                el.addEventListener('input', () => {
+                    tvInfoDirty[k] = true;
+                    storeTvInfo();
+                    clearTimeout(tvInfoTimer);
+                    tvInfoTimer = setTimeout(sendTvInfo, 500);
+                });
+            });
+        }
+        function readTvInfo(keys) { return Object.fromEntries(keys.map(k => [k, document.getElementById(TV_INFO_FIELDS[k]).value])); }
+        function storeTvInfo() { lsSet(LS_TV_INFO, readTvInfo(Object.keys(TV_INFO_FIELDS))); }
+        function sendTvInfo() {
+            const keys = Object.keys(tvInfoDirty);
+            tvInfoDirty = {};
+            if (keys.length) sendMessage('tv_bilgi', { bilgi: readTvInfo(keys) });
+        }
+        function applyTvInfo(info) {
+            if (!info) {
+                // Sunucuda hiç bilgi yok: bu tarayıcıda kayıtlı başlık varsa bir kez gönder
+                if (!tvInfoPushed && Object.values(TV_INFO_FIELDS).some(id => document.getElementById(id).value)) {
+                    tvInfoPushed = true;
+                    Object.keys(TV_INFO_FIELDS).forEach(k => { tvInfoDirty[k] = true; });
+                    sendTvInfo();
+                }
+                return;
+            }
+            if (hasPendingAction('tv_bilgi')) return;
+            Object.entries(TV_INFO_FIELDS).forEach(([k, id]) => {
+                const el = document.getElementById(id), v = info[k] || '';
+                // Yazılmakta olan alan başka ekrandan gelen değerle ezilmesin
+                if (!tvInfoDirty[k] && document.activeElement !== el && el.value !== v) el.value = v;
+            });
+            storeTvInfo();
+        }
+
+        function applyTvGraphic(g) {
+            g = g || null;
+            if (g === tvGraphic) return;
+            tvGraphic = g; tvGraphicAt = Date.now();
+            document.querySelectorAll('.tvg-btn').forEach(b => b.classList.toggle('on', b.dataset.g === g));
+        }
+        function toggleTvGraphic(g) {
+            if (g !== tvGraphic && (g === 'podyum' || g === 'sonuc')) {
+                if (isTimerRunning || Object.values(allRacers).some(r => r.durum === 'AKTIF')) { showToast('Koşu sürerken bu grafik açılamaz.'); return; }
+                if (g === 'podyum' && !tvRanked(2).length) { showToast('Podyum için 2. turu bitiren sporcu yok.'); return; }
+                if (g === 'sonuc' && !tvRanked(1).length) { showToast('Henüz sonuç yok.'); return; }
+            }
+            if (!(socket && socket.readyState === WebSocket.OPEN)) { showToast('Sunucuya bağlı değil.'); return; }
+            sendMessage('tv_grafik', { g });
+        }
+        const TV_KEYS = { t: 'baslik', h: 'hava', p: 'podyum', s: 'sonuc' };
+        document.addEventListener('keydown', (e) => {
+            if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+            if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+            const g = TV_KEYS[String(e.key).toLowerCase()];
+            if (g) toggleTvGraphic(g);
+        });
+
+
+        // YENİ: COMBO (STREAK) HAFIZASI
+        let streakType = 'none'; 
+        let streakCount = 0;
+        let streakStartTurn = 0;
+        let streakStartGap = 0.0;
+        let streakLastGap = 0.0;
+        const COMBO_THRESHOLD = 0.05;   // dönüş başına ortalama değişim eşiği (saniye)
+        const COMBO_MIN_TURNS = 3;      // kritik seri için en az dönüş sayısı
+
+        function connectWebSocket() {
+            try { socket = new WebSocket(WS_URL); }
+            catch (e) { updateConnStatus(); setTimeout(connectWebSocket, 1500); return; }
+            socket.onopen = () => { console.log("Sunucuya bağlandı."); updateConnStatus(); flushPending(true); };
+            socket.onmessage = (event) => {
+                let data;
+                try { data = JSON.parse(event.data); } catch (e) { console.warn('Geçersiz sunucu mesajı', e); return; }
+
+                if (data.tip === 'cevap') { handleAck(data); return; }
+
+                if (data.action === 'sync_racer' && data.id) {
+                    // Süre tutan cihaz, başka bir ekrandan gelen seçim değişikliğiyle koşuyu bırakmaz
+                    if (activeRacerId !== data.id && !(isTimingMaster && isTimerRunning)) {
+                        activeRacerId = data.id;
+                        const selectEl = document.getElementById('racerSelect');
+                        if (selectEl) selectEl.value = activeRacerId;
+                        stopSmoothTimer(); resetTurnBar(); updateSelectedRacerInfo();
+                    }
+                }
+
+                // Dönüş çubuğu ve seri (combo) verisi: TV pist çubuğuna işlenir
+                if (data.tip === 'sync_bar') tvOnBar(data);
+                if (data.tip === 'sync_streak') tvOnStreak(data);
+                
+                if (data.tip === 'yarismaci_listesi_guncelleme') {
+                    applyCourseInfo(data.parkur);
+                    applyTvInfo(data.tv_bilgi);
+                    applyTvGraphic(data.tv_grafik);
+                    clearStaleRunState(data.yarismacilar);
+                    updateRacerList(data.yarismacilar);
+                    updateLeaderboards(data.yarismacilar, data.ikinci_tur_sirasi);
+
+                    const activeRacer = data.yarismacilar.find(r => r.id === activeRacerId);
+                    if ((!activeRacer || activeRacer.durum !== 'AKTIF') && !keepLocalRun()) {
+                        stopSmoothTimer();
+                        if(activeRacer) updateSelectedRacerInfo();
+                    }
+                } else if (data.tip === 'coklu_zaman_guncelleme') {
+                    syncTimerWithServer(data.aktif_yarismacilar);
+                }
+            };
+            socket.onclose = () => { updateConnStatus(); setTimeout(connectWebSocket, 1500); };
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTvInfo();
+            setTrackTurn(1);
+            renderCourses();
+
+            updateConnStatus();
+            connectWebSocket();
+        });
+
+        function drawTrackMarkers() {
+            const container = document.getElementById('trackMarkers');
+            if(!container) return;
+            container.innerHTML = ''; 
+            let prev = 0, html = '';
+            gateTurns.forEach((g, i) => {
+                const p = (g / totalTurns) * 100, no = i + 1;
+                html += `<div id="marker-sector-${no}" class="sector-delta" style="top: ${(prev + p) / 2}%;"></div>`
+                     + `<div class="gate-marker" style="top: ${p}%;"></div><div class="gate-label" style="top: ${p}%;">K${no}</div><div id="marker-delta-${no}" class="gate-delta" style="top: ${p}%; display:none;"></div>`;
+                prev = p;
+            });
+            container.innerHTML = html;
+        }
+
+        function getTurnColor(delta) {
+            if (delta <= -0.07) return "#1B4C00"; if (delta <= -0.06) return "#3EAD01"; if (delta <= -0.05) return "#47C700";
+            if (delta <= -0.04) return "#5BFF00"; if (delta <= -0.03) return "#9BFF00"; if (delta <= -0.01) return "#C7FF00"; 
+            if (Math.abs(delta) < 0.005) return "#FFFF00"; 
+            if (delta <= 0.025) return "#FFED00"; if (delta <= 0.035) return "#FFD900"; if (delta <= 0.045) return "#FFA900"; 
+            if (delta <= 0.055) return "#FF6000"; if (delta <= 0.065) return "#FF0000"; if (delta <= 0.075) return "#BD0000"; 
+            return "#800000"; 
+        }
+
+        function updateTrackGradient() {
+            const trackSegments = document.getElementById('trackSegments');
+            const count = turnColors.length;
+            if (count === 0) { trackSegments.style.background = 'transparent'; return; }
+            const smoothness = 0.5; let gradientStr = 'linear-gradient(to bottom, ';
+            turnColors.forEach((color, index) => {
+                let idealStart = (index / totalTurns) * 100; let idealEnd = ((index + 1) / totalTurns) * 100;
+                let drawStart = (index === 0) ? idealStart : idealStart + smoothness; let drawEnd = idealEnd - smoothness;
+                gradientStr += `${color} ${drawStart}%, ${color} ${drawEnd}%`;
+                if (index < count - 1) gradientStr += ', ';
+            });
+            let filledPct = (count / totalTurns) * 100;
+            if (filledPct < 100) { gradientStr += `, transparent ${filledPct + smoothness}%, transparent 100%`; }
+            gradientStr += ')'; trackSegments.style.background = gradientStr;
+        }
+
+       function recordTurn() {
+            if (!isTimerRunning) return;
+            currentTurnCount++; if (currentTurnCount === 1) window.recentDeltas = [];
+            currentRunRefKey = refKeyOf(courseOf(trackTurn));
+
+            // Otomatik kapılar: elle zaten kaydedildiyse sessizce atlanır (çift kayıt olmaz)
+            const gateIdx = gateTurns.indexOf(currentTurnCount);
+            if (gateIdx >= 0) sendSignal(`Kapı ${gateIdx + 1}`, true);
+            else if (currentTurnCount === finishTurn) sendSignal('Bitiş', true);
+
+            // DÜZELTME 2: Dönüş zamanları her zaman NET tur süresi olarak tutulur (2. turda T1 çıkarılır).
+            // Böylece iki turda aynı parkur koşuluyorsa birinden alınan referans diğerinde de çalışır.
+            const currentRunTimeMs = clockNow() - localStartTimeRef - localRunOffsetMs;
+            currentRunTurnTimes.push(currentRunTimeMs);
+            const turnIndex = currentTurnCount - 1; let deltaOfDelta = 0.0; let totalGap = 0.0; let isReferenceRun = false;
+
+            if (referenceTurnTimes.length <= turnIndex) { isReferenceRun = true; } 
+            else { 
+                isReferenceRun = false; 
+                const leaderTimeMs = referenceTurnTimes[turnIndex]; 
+                totalGap = (currentRunTimeMs - leaderTimeMs) / 1000.0; 
+                deltaOfDelta = totalGap - lastGapToLeader; 
+                lastGapToLeader = totalGap; 
+            }
+
+            const indicator = document.getElementById('turnIndicator'); const turnNum = document.getElementById('turnNumberDisplay');
+            let percentage = (currentTurnCount / totalTurns) * 100; if (percentage > 100) percentage = 100;
+            indicator.style.top = percentage + "%";
+
+            let finalColor = "#eeeeee";
+            let avgDelta = 0;
+            if (isReferenceRun) { 
+                indicator.style.backgroundColor = "#fff"; turnColors.push("#eeeeee"); 
+            } else {
+                window.recentDeltas.push(deltaOfDelta);
+                if (window.recentDeltas.length > 3) window.recentDeltas.shift(); 
+                avgDelta = Math.round(window.recentDeltas.reduce((a, b) => a + b, 0) / window.recentDeltas.length * 100) / 100;
+                finalColor = getTurnColor(avgDelta); 
+                indicator.style.backgroundColor = finalColor; turnColors.push(finalColor);
+            }
+            updateTrackGradient(); turnNum.textContent = currentTurnCount;
+
+            // TV pist çubuğu: yerelde hemen işle, diğer ekranlara da gönder (sunucu herkese yansıtır)
+            const runTurn = isTimingMaster ? timingMasterTurn : (parseInt(allRacers[activeRacerId]?.aktif_tur) || 1);
+            const runStamp = Math.round(localStartTimeRef);
+            const barMsg = { p: percentage, c: finalColor, t: currentTurnCount, r: activeRacerId, u: runTurn, s: runStamp };
+            tvOnBar(barMsg);
+            sendMessage('sync_bar', barMsg);
+
+            // --- KRİTİK SERİ (COMBO) ---
+            // Bir dönüş, son 3 dönüşün ortalama değişimi dönüş başına COMBO_THRESHOLD'u geçerse kritik sayılır.
+            // Aynı yönde en az COMBO_MIN_TURNS kritik dönüş art arda gelir ve seri biterse TV'de bir kez gösterilir.
+            // Gösterilen sayı ortalama değil: serinin başından sonuna referansa göre gerçek toplam fark.
+            if (!isReferenceRun) {
+                let currentType = 'none';
+                if (avgDelta <= -COMBO_THRESHOLD) currentType = 'gain';
+                else if (avgDelta >= COMBO_THRESHOLD) currentType = 'loss';
+
+                if (currentType === streakType && currentType !== 'none') {
+                    streakCount++;
+                    streakLastGap = totalGap;
+                } else {
+                    // Önceki seri bu dönüşte bitti: yeterince uzunsa göster (son dönüşü bir önceki dönüş)
+                    emitCombo(currentTurnCount - 1, runTurn, runStamp);
+                    streakType = currentType;
+                    if (currentType !== 'none') {
+                        streakCount = 1;
+                        streakStartTurn = currentTurnCount;
+                        streakStartGap = totalGap - deltaOfDelta;   // serinin ilk dönüşünden hemen önceki fark
+                        streakLastGap = totalGap;
+                    } else {
+                        streakCount = 0;
+                    }
+                }
+                // Seri bitiş çizgisine kadar sürdüyse bitişte kapanır (pist çubuğu uzatılmaz)
+                if (currentTurnCount === finishTurn) emitCombo(currentTurnCount, runTurn, runStamp);
+            }
+            saveRunState();
+        }
+
+        function emitCombo(endTurn, runTurn, runStamp) {
+            if (streakType === 'none' || streakCount < COMBO_MIN_TURNS) return;
+            const val = streakLastGap - streakStartGap;
+            const startTurn = streakStartTurn;
+            const msg = { t: streakType, val: val.toFixed(2), a: startTurn, b: endTurn,
+                          sP: ((startTurn - 1) / totalTurns) * 100, eP: (endTurn / totalTurns) * 100,
+                          r: activeRacerId, u: runTurn, s: runStamp };
+            tvOnStreak(msg);
+            sendMessage('sync_streak', msg);
+            streakType = 'none'; streakCount = 0;   // aynı seri ikinci kez gösterilmesin
+        }
+
+        function resetTurnBar() {
+            currentTurnCount = 0;
+            currentRunTurnTimes = [];
+            turnColors = [];
+            sentGates = new Set();
+
+            // Streak Sıfırlaması
+            streakType = 'none';
+            streakCount = 0;
+            streakStartTurn = 0;
+            streakStartGap = 0.0;
+            streakLastGap = 0.0;
+
+            // DÜZELTME 2: Dönüş zamanları net tur süresi olduğu için her koşu 0 farkla başlar.
+            // (T1 farkı sabit bir ofsettir; delta ve combo hesaplarında zaten birbirini götürür.)
+            lastGapToLeader = 0.0;
+            
+            const indicator = document.getElementById('turnIndicator'); const bubble = document.getElementById('deltaBubble');
+            indicator.style.top = "0%"; indicator.style.backgroundColor = "#444";
+            document.getElementById('turnNumberDisplay').textContent = "0"; if(bubble) bubble.style.opacity = "0";
+            updateTrackGradient();
+        }
+
+        let refConfirmTimeout;
+        function setLastRunAsReference(btn) {
+            if (currentRunTurnTimes.length === 0) { const oldText = btn.textContent; btn.textContent = "⚠️ VERİ YOK!"; btn.style.backgroundColor = "#e74c3c"; setTimeout(() => { btn.textContent = oldText; btn.style.backgroundColor = "#2ecc71"; }, 2000); return; }
+            if (btn.dataset.confirming === "true") {
+                saveReference(currentRunRefKey, [...currentRunTurnTimes]); // Net tur süreleri, koşunun parkuruna kaydedilir
+                clearTimeout(refConfirmTimeout);
+                btn.dataset.confirming = "false"; btn.textContent = "✅ REFERANS GÜNCELLENDİ!"; btn.style.backgroundColor = "#28a745";
+                setTimeout(() => { btn.textContent = "🏁 SON YARIŞÇIYI REFERANS YAP"; btn.style.backgroundColor = "#2ecc71"; }, 2000);
+            } else {
+                btn.dataset.confirming = "true"; btn.textContent = "EMİN MİSİN? (ONAY İÇİN TEKRAR BAS)"; btn.style.backgroundColor = "#e74c3c";
+                refConfirmTimeout = setTimeout(() => { btn.dataset.confirming = "false"; btn.textContent = "🏁 SON YARIŞÇIYI REFERANS YAP"; btn.style.backgroundColor = "#2ecc71"; }, 3000);
+            }
+        }
+
+        let delRefTimeout;
+        function resetReferenceData(btn) {
+            if (btn.dataset.confirming === "true") {
+                saveReference(refKeyOf(courseOf(trackTurn)), null); resetTurnBar();   // yalnızca gösterilen parkurun referansı clearTimeout(delRefTimeout);
+                btn.dataset.confirming = "false"; btn.textContent = "✅ SİLİNDİ!"; btn.style.backgroundColor = "#28a745";
+                setTimeout(() => { btn.textContent = "Referans Verisini SİL"; btn.style.backgroundColor = "#e67e22"; }, 2000);
+            } else {
+                btn.dataset.confirming = "true"; btn.textContent = "SİLİNECEK! ONAY İÇİN TEKRAR BAS"; btn.style.backgroundColor = "#dc3545";
+                delRefTimeout = setTimeout(() => { btn.dataset.confirming = "false"; btn.textContent = "Referans Verisini SİL"; btn.style.backgroundColor = "#e67e22"; }, 3000);
+            }
+        }
+        
+        let resetAllTimeout;
+        function resetAll(btn) {
+            if (btn.dataset.confirming === "true") {
+                sendMessage('reset_all'); btn.dataset.confirming = "false"; btn.textContent = "✅ SIFIRLANDI!"; btn.style.backgroundColor = "#28a745";
+                gateShown.clear();
+                setTimeout(() => { btn.textContent = "Reset"; btn.style.backgroundColor = "#666"; }, 2000);
+            } else {
+                btn.dataset.confirming = "true"; const oldText = btn.textContent; btn.textContent = "EMİN MİSİN? (TEKRAR)"; btn.style.backgroundColor = "#dc3545";
+                resetAllTimeout = setTimeout(() => { btn.dataset.confirming = "false"; btn.textContent = oldText; btn.style.backgroundColor = "#666"; }, 3000);
+            }
+        }
+        
+        function updateModeDisplay() {
+            const disp = document.getElementById('modeDisplay');
+            document.getElementById('trackCourse').textContent = courseOf(trackTurn).ad;
+            if (referenceTurnTimes.length === 0) { disp.textContent = "MOD: REFERANS (İlk Kayıt)"; disp.style.color = "#e67e22"; } 
+            else { disp.textContent = "MOD: KARŞILAŞTIRMA"; disp.style.color = "#28a745"; }
+        }
+
+        function syncTimerWithServer(activeRacers) {
+            const currentRacerData = activeRacers.find(r => r.id === activeRacerId);
+            if (currentRacerData) {
+                // DÜZELTME 1: Eski "gecikme telafisi" kaldırıldı. Sunucu saati artık telefonun
+                // clock_sync mesajlarıyla gerçek başlangıca hizalandığı için canlı fark doğrudan doğru.
+                lastServerDiff = currentRacerData.anlik_fark_str;
+                lastServerRef = currentRacerData.referans_etiket;
+                updateLiveDiffDisplay();
+
+                // Sunucuya göre başlangıç anı (bu mesajın yolda geçirdiği süre kadar geç çıkar)
+                const serverStartRef = clockNow() - currentRacerData.ham_saniye * 1000;
+
+                if (!isTimerRunning) {
+                    const r = allRacers[activeRacerId];
+                    const st = lsGet(LS_RUN, null);
+                    if (st && r && st.racerId === activeRacerId && st.turn === parseInt(r.aktif_tur) && typeof st.startRef === 'number') {
+                        // Bu cihaz koşuyu başlatmıştı ve sayfa yenilendi: zaman ustası olarak devam et
+                        restoreRunState(st);
+                        return;
+                    }
+                    // Bu cihaz Start'a basmadı (TV / izleyici)
+                    isTimingMaster = false;
+                    localRunOffsetMs = getRunOffsetMs(r, r ? parseInt(r.aktif_tur) : 1);
+                    localStartTimeRef = serverStartRef;
+                    resetTurnBar();
+                    startSmoothTimer();
+                } else if (!isTimingMaster && serverStartRef < localStartTimeRef) {
+                    // İzleyici cihazlar: en erken (en az gecikmeli) tahmini tut.
+                    // Sunucu senkronize oldukça TV saati de gerçek süreye yaklaşır, kapıda "zıplama" olmaz.
+                    localStartTimeRef = serverStartRef;
+                }
+            }
+        }
+
+        function startSmoothTimer() {
+            if (isTimerRunning) return;
+            isTimerRunning = true;
+            function loop() {
+                if (!isTimerRunning) return;
+                const elapsedMs = clockNow() - localStartTimeRef;
+                document.getElementById('currentTimer').textContent = formatMsToTime(elapsedMs);
+                animationFrameId = requestAnimationFrame(loop);
+            }
+            loop();
+        }
+
+        function stopSmoothTimer() { isTimerRunning = false; isTimingMaster = false; cancelAnimationFrame(animationFrameId); }
+
+        function formatMsToTime(ms) {
+            if (ms < 0) ms = 0;
+            const totalCentiseconds = Math.floor(ms / 10);
+            const cs = totalCentiseconds % 100;
+            const s = Math.floor(totalCentiseconds / 100) % 60;
+            const m = Math.floor(totalCentiseconds / 100 / 60);
+            return `${pad(m)}:${pad(s)}.${pad(cs)}`;
+        }
+        function pad(n) { return n.toString().padStart(2, '0'); }
+        
+        function updateLiveDiffDisplay() {
+             const liveEl = document.getElementById('liveDifference');
+             const refEl = document.getElementById('referenceLabel');
+             let diffClass;
+             if (lastServerDiff.startsWith('-')) diffClass = 'diff-negative';
+             else if (lastServerDiff === '0.00' || lastServerDiff === '+0.00' || lastServerDiff === '---') diffClass = 'diff-zero';
+             else diffClass = 'diff-positive';
+             liveEl.className = diffClass; liveEl.textContent = lastServerDiff;
+             refEl.textContent = lastServerRef === "BAŞLANGIÇ" ? "BAŞLANGIÇ" : (lastServerRef ? `REF: ${lastServerRef}` : "");
+        }
+        
+        function updateRacerList(racers) {
+            const select = document.getElementById('racerSelect');
+            const activeRunner = racers.find(r => r.durum === 'AKTIF');
+            const forceSelectId = activeRunner ? activeRunner.id : null;
+            // Süre tutan cihaz kendi koşusundaki yarışmacıda kalır
+            const currentSelectedId = (isTimingMaster && isTimerRunning && activeRacerId)
+                ? activeRacerId
+                : (forceSelectId || activeRacerId || select.value);
+            
+            select.innerHTML = ''; allRacers = {};
+            racers.forEach(r => {
+                allRacers[r.id] = r;
+                const opt = document.createElement('option');
+                opt.value = r.id; opt.textContent = `#${r.numara} - ${r.isim} (${r.durum})`;
+                select.appendChild(opt);
+            });
+            
+            if (currentSelectedId && activeRacerId !== currentSelectedId) {
+                activeRacerId = currentSelectedId;
+                select.value = activeRacerId;
+                stopSmoothTimer(); resetTurnBar(); updateSelectedRacerInfo();
+            } else if (allRacers[currentSelectedId]) {
+                select.value = currentSelectedId;
+                activeRacerId = currentSelectedId;
+            } else if (racers.length > 0 && !activeRacerId) {
+                activeRacerId = racers[racers.length-1].id;
+                select.value = activeRacerId;
+            } else if (racers.length === 0) {
+                activeRacerId = null;
+            }
+            
+            updateSelectedRacerInfo();
+        }
+        
+        document.getElementById('racerSelect').addEventListener('change', (e) => {
+            if (isTimingMaster && isTimerRunning && e.target.value !== activeRacerId) {
+                const ok = confirm('Bu cihaz şu an aktif koşunun süresini ve dönüşlerini tutuyor.\nYarışmacıyı değiştirirsen bu koşunun dönüş takibi bu cihazda durur.\n\nYine de değiştirilsin mi?');
+                if (!ok) { e.target.value = activeRacerId; return; }
+                lsDel(LS_RUN);
+            }
+            activeRacerId = e.target.value;
+            sendMessage('sync_racer', {id: activeRacerId}); 
+            stopSmoothTimer(); resetTurnBar(); updateSelectedRacerInfo();
+        });
+
+        function parseTimeStr(timeStr) {
+            if (!timeStr || timeStr === '---' || timeStr === '00:00.00') return 99999999; 
+            const parts = timeStr.split(':');
+            let val;
+            if (parts.length === 2) { val = (parseFloat(parts[0]) * 60) + parseFloat(parts[1]); }
+            else { val = parseFloat(timeStr); }
+            if (isNaN(val)) return 99999999;
+            return Math.round(val * 100) / 100;
+        }
+
+        function updateSelectedRacerInfo() {
+            const infoDiv = document.getElementById('currentRacerInfo');
+            const timesDiv = document.getElementById('currentTimes');
+            const timerEl = document.getElementById('currentTimer');
+            const masterTurn = isTimingMaster && isTimerRunning ? timingMasterTurn : null;
+            const rankDisplay = document.getElementById('mainRankDisplay'); 
+            const racer = allRacers[activeRacerId];
+            
+            if(rankDisplay) rankDisplay.innerHTML = '';
+            updateActionButtons(racer);
+            if (!racer) { setTrackTurn(masterTurn || 1); infoDiv.textContent = "Seçili Yarışmacı: ---"; timesDiv.innerHTML = ''; return; }
+            
+            let displayTurn = parseInt(racer.aktif_tur);
+            if (racer.durum === 'TAMAMLANDI') {
+                const hasTurn2Time = racer.tablo_2_bilgi.sure && racer.tablo_2_bilgi.sure !== '---' && racer.tablo_2_bilgi.sure !== '00:00.00';
+                if (!hasTurn2Time) displayTurn = 1; else displayTurn = 2;
+            }
+            setTrackTurn(masterTurn || displayTurn);
+
+            infoDiv.textContent = `Seçili: #${racer.numara} ${racer.isim} | Durum: ${racer.durum} | Tur: ${racer.aktif_tur}`;
+            infoDiv.className = `current-racer status-${racer.durum.toLowerCase().replace('beklemede','wait').replace('tamamlandi','done').replace('hazir','ready').replace('aktif','active')}`;
+            
+            const sectorTimesMap = {};
+            Object.values(allRacers).forEach(r => {
+                if (isCeza(r) && r.ceza_turu === displayTurn) return; // Cezalı koşular sektör sıralamasına girmez
+                r.kayitlar.forEach(rec => {
+                    if (parseInt(rec.tur) === displayTurn) {
+                        if (rec.etiket && rec.sektor_sure) {
+                            let key = rec.etiket; 
+                            if (!sectorTimesMap[key]) sectorTimesMap[key] = [];
+                            sectorTimesMap[key].push(Math.round(parseTimeStr(rec.sektor_sure) * 100)); // Santisaniye bazında kaydet
+                        }
+                    }
+                });
+            });
+            for (let key in sectorTimesMap) { sectorTimesMap[key].sort((a, b) => a - b); }
+
+            timesDiv.innerHTML = '<h3>Performans Analizi</h3>';
+            let html = `<table style="width:100%;font-size:0.9em;"><tr style="background:#eee;"><th>Nokta</th><th>Süre</th><th>Fark</th><th>Sektör</th><th>S.Fark</th></tr>`;
+            const myRecs = racer.kayitlar.filter(r => parseInt(r.tur) === displayTurn);
+            const getDiffClass = (valStr) => {
+                if (!valStr || valStr === '---') return '';
+                const val = parseFloat(valStr.replace('+', ''));
+                if (val === 0) return 'neutral-diff'; return valStr.startsWith('-') ? 'negative-diff' : 'positive-diff'; 
+            };
+            
+            [...gateLabels(displayTurn), 'Bitiş'].forEach(g => {
+                const r = myRecs.find(x => x.etiket === g);
+                if(r) {
+                    let lbl = escapeHtml(r.etiket === 'Bitiş' ? (displayTurn===1?'1. Tur Bitiş':'2. Tur Bitiş') : r.etiket);
+                    const c1 = getDiffClass(r.fark); const c2 = getDiffClass(r.sektor_fark);
+                    let sectorClass = ''; let rankDisplayHTML = '';
+                    if (r.sektor_sure) {
+                        const myTimeVal = Math.round(parseTimeStr(r.sektor_sure) * 100);
+                        const timesArr = sectorTimesMap[r.etiket] || [];
+                        const rank = timesArr.indexOf(myTimeVal) + 1; // Eşitliklerde aynı sırayı verir
+                        if (rank === 1 && timesArr.length > 0) sectorClass = 'best-sector'; 
+                        const rankColorClass = rank === 1 ? 'rank-first' : '';
+                        if (timesArr.length > 0) rankDisplayHTML = `<span class="sector-rank ${rankColorClass}">(${rank}.)</span>`;
+                    }
+                    html += `<tr><td>${lbl}</td><td style="font-weight:bold;">${r.sure}</td><td class="${c1}">${r.fark}</td><td style="color:#555;" class="${sectorClass}">${r.sektor_sure}</td><td class="${c2}">${r.sektor_fark} ${rankDisplayHTML}</td></tr>`;
+                }
+            });
+            timesDiv.innerHTML += html + '</table>';
+
+            let tvOverallRank = "-";
+            let tvRun2Rank = "-";
+
+            if(racer.durum !== 'AKTIF' && !keepLocalRun()) {
+                stopSmoothTimer();
+                const timeToCheck = displayTurn === 1 ? racer.tablo_1_bilgi.sure : racer.tablo_2_bilgi.sure;
+                const isTimeValid = timeToCheck && timeToCheck !== '---' && timeToCheck !== '00:00.00';
+
+                if(displayTurn === 2 && racer.tablo_2_bilgi.sure && racer.tablo_2_bilgi.sure !== '00:00.00') timerEl.textContent = racer.tablo_2_bilgi.sure;
+                else if(racer.tablo_1_bilgi.sure) timerEl.textContent = racer.tablo_1_bilgi.sure;
+                else timerEl.textContent = "00:00.00";
+
+                if (isCeza(racer)) {
+                    timerEl.textContent = racer.durum;
+                    if (rankDisplay) rankDisplay.innerHTML = `<span class="penalty-cell" style="font-size:1.5em;">${racer.ceza_turu}. Tur ${escapeHtml(racer.durum)}</span>`;
+                }
+
+                document.getElementById('liveDifference').textContent = "---"; document.getElementById('liveDifference').className = "diff-zero";
+                document.getElementById('referenceLabel').textContent = "";
+
+                if (isTimeValid && rankDisplay) {
+                    const allVals = Object.values(allRacers);
+                    let finalHTML = "";
+
+                    if (displayTurn === 1) {
+                        const sorted = allVals.filter(r => r.tablo_1_bilgi.sure && r.tablo_1_bilgi.sure !== '---' && r.tablo_1_bilgi.sure !== '00:00.00').map(r => ({id: r.id, time: Math.round(parseTimeStr(r.tablo_1_bilgi.sure)*100)})).sort((a,b) => a.time - b.time);
+                        const myIndex = sorted.findIndex(x => x.id === racer.id);
+                        if (myIndex !== -1) {
+                            let rank = myIndex + 1;
+                            while(rank > 1 && sorted[rank-1].time === sorted[rank-2].time) { rank--; }
+                            tvOverallRank = rank;
+                            finalHTML = `<span style="font-size:1.8em; font-weight:bold; color:#333;">Sıra: ${rank}.</span>`;
+                        }
+                    } else if (displayTurn === 2) {
+                        const sortedTotal = allVals.filter(r => r.tablo_2_bilgi.sure && r.tablo_2_bilgi.sure !== '---' && r.tablo_2_bilgi.sure !== '00:00.00').map(r => ({id: r.id, time: Math.round(parseTimeStr(r.tablo_2_bilgi.sure)*100)})).sort((a,b) => a.time - b.time);
+                        let totalIndex = sortedTotal.findIndex(x => x.id === racer.id);
+                        let totalRank = totalIndex !== -1 ? totalIndex + 1 : "-";
+                        if(totalRank !== "-") { while(totalRank > 1 && sortedTotal[totalRank-1].time === sortedTotal[totalRank-2].time) { totalRank--; } }
+
+                        // 2. TUR ÖZEL SIRALAMASI - KESİN EŞİTLİK ÇÖZÜMÜ
+                        const sortedRun2 = allVals.filter(r => r.tablo_2_bilgi.sure && r.tablo_1_bilgi.sure && r.tablo_2_bilgi.sure !== '00:00.00').map(r => { 
+                            return {id: r.id, time: Math.round((parseTimeStr(r.tablo_2_bilgi.sure) - parseTimeStr(r.tablo_1_bilgi.sure)) * 100)}; 
+                        }).sort((a,b) => a.time - b.time);
+                        
+                        let run2Index = sortedRun2.findIndex(x => x.id === racer.id);
+                        let run2Rank = run2Index !== -1 ? run2Index + 1 : "-";
+                        if(run2Rank !== "-") { while(run2Rank > 1 && sortedRun2[run2Rank-1].time === sortedRun2[run2Rank-2].time) { run2Rank--; } }
+                        
+                        tvOverallRank = totalRank; tvRun2Rank = run2Rank;
+
+                        finalHTML = `
+                            <div style="display:flex; justify-content:center; gap:30px; align-items:center;">
+                                <div style="text-align:center;"><div style="font-size:0.8em; color:#666; text-transform:uppercase;">Genel</div><div style="font-size:1.8em; font-weight:900; color:#333;">${totalRank}.</div></div>
+                                <div style="width:1px; height:30px; background:#ccc;"></div>
+                                <div style="text-align:center;"><div style="font-size:0.8em; color:#666; text-transform:uppercase;">2. Tur</div><div style="font-size:1.8em; font-weight:900; color:#007bff;">${run2Rank}.</div></div>
+                            </div>`;
+                    }
+                    rankDisplay.innerHTML = finalHTML;
+                }
+            }
+
+            // Kumanda ekranındaki sol pist çubuğu: kapı farkları ve (bir kez) sektör farkı balonu.
+            // TV ekranı bu bilgileri kendi modülünde (tvTick) gösterir.
+
+            const getColor = (fark) => {
+                if (!fark || fark === '---') return '#333';
+                const val = parseFloat(fark.replace('+', ''));
+                if (val === 0) return '#333'; return fark.startsWith('-') ? '#009900' : '#cc0000';
+            };
+
+            const runKey = `${racer.id}_${displayTurn}`;
+            const showGate = (no) => {
+                const rec = trackTurn === displayTurn ? myRecs.find(x => x.etiket === `Kapı ${no}`) : null;
+                const mk = document.getElementById(`marker-delta-${no}`), ms = document.getElementById(`marker-sector-${no}`);
+                const shownKey = `${runKey}_${no}`;
+                if (rec && rec.fark && rec.fark !== '---') {
+                    if (mk) { mk.style.display = 'block'; mk.innerHTML = `<span style="color:${getColor(rec.fark)}">${escapeHtml(rec.fark)}</span>`; mk.style.borderLeftColor = getColor(rec.fark); }
+                    if (!gateShown.has(shownKey)) {
+                        gateShown.add(shownKey);
+                        if (ms && rec.sektor_fark) {
+                            ms.innerHTML = `<span style="color:${getColor(rec.sektor_fark)}">${escapeHtml(rec.sektor_fark)}</span>`; ms.style.borderLeftColor = getColor(rec.sektor_fark); ms.style.opacity = '1';
+                            setTimeout(() => { if (ms) ms.style.opacity = '0'; }, 2000);
+                        }
+                    }
+                } else {
+                    gateShown.delete(shownKey);
+                    if (mk) mk.style.display = 'none'; if (ms) ms.style.opacity = '0';
+                }
+            };
+            gateTurns.forEach((_, i) => showGate(i + 1));
+        }
+
+        const gateShown = new Set();   // sektör farkı balonu gösterilmiş kapılar ("id_tur_kapı")
+
+        // 2. turda 1. tura göre sıra değişimi: ▲3 (yeşil) / ▼2 (kırmızı) / – (gri). Hesap sunucuda yapılır.
+        function rankChangeHtml(d) {
+            if (typeof d !== 'number') return '';
+            if (d > 0) return `<span class="chg-up">▲${d}</span>`;
+            if (d < 0) return `<span class="chg-down">▼${-d}</span>`;
+            return '<span class="chg-same">–</span>';
+        }
+
+        // Belirtilen turda ceza almış yarışmacılar: önce DNF, sonra DSQ, sonra DNS; kendi içinde numaraya göre
+        function penaltyRows(racers, turn) {
+            return racers.filter(r => isCeza(r) && r.ceza_turu === turn)
+                .sort((a, b) => (CEZA_DURUMLARI.indexOf(a.durum) - CEZA_DURUMLARI.indexOf(b.durum)) || (a.numara - b.numara));
+        }
+
+        function updateLeaderboards(racers, queue) {
+            const lb1 = document.getElementById('leaderboard1'); lb1.innerHTML = '';
+            let list1 = racers.filter(r => r.tablo_1_bilgi.sure && r.tablo_1_bilgi.sure !== '---' && r.tablo_1_bilgi.sure !== '00:00.00');
+            list1.sort((a, b) => { 
+                let t1 = Math.round(parseTimeStr(a.tablo_1_bilgi.sure) * 100); 
+                let t2 = Math.round(parseTimeStr(b.tablo_1_bilgi.sure) * 100); 
+                if (t1 === t2) return a.numara - b.numara; 
+                return t1 - t2; 
+            });
+            let lastTime1 = -1; let lastRank1 = 0;
+            list1.forEach((r, index) => {
+                let currentTime = Math.round(parseTimeStr(r.tablo_1_bilgi.sure) * 100); 
+                let displayRank;
+                if (currentTime === lastTime1) displayRank = lastRank1; else displayRank = index + 1;
+                lastTime1 = currentTime; lastRank1 = displayRank;
+                lb1.insertRow().innerHTML = `<td><b>${displayRank}</b></td><td>#${escapeHtml(r.numara)}</td><td>${escapeHtml(r.isim)}</td><td>${escapeHtml(r.tablo_1_bilgi.sure)}</td>`;
+            });
+            // 1. turda cezalı yarışmacılar sıralamasız, en altta
+            penaltyRows(racers, 1).forEach(r => {
+                lb1.insertRow().innerHTML = `<td>-</td><td>#${escapeHtml(r.numara)}</td><td>${escapeHtml(r.isim)}</td><td class="penalty-cell">${escapeHtml(r.durum)}</td>`;
+            });
+
+            const lb2 = document.getElementById('leaderboard2'); lb2.innerHTML = '';
+            let list2 = racers.filter(r => r.tablo_2_bilgi.sure && r.tablo_2_bilgi.sure !== '---' && r.tablo_2_bilgi.sure !== '00:00.00');
+            list2.sort((a, b) => { 
+                let t1 = Math.round(parseTimeStr(a.tablo_2_bilgi.sure) * 100); 
+                let t2 = Math.round(parseTimeStr(b.tablo_2_bilgi.sure) * 100); 
+                if (t1 === t2) return a.numara - b.numara; 
+                return t1 - t2; 
+            });
+            let lastTime2 = -1; let lastRank2 = 0;
+            list2.forEach((r, index) => {
+                let currentTime = Math.round(parseTimeStr(r.tablo_2_bilgi.sure) * 100); 
+                let displayRank;
+                if (currentTime === lastTime2) displayRank = lastRank2; else displayRank = index + 1;
+                lastTime2 = currentTime; lastRank2 = displayRank;
+                const fStr = r.tablo_2_bilgi.fark; let c = 'positive-diff';
+                if (fStr && fStr !== '---') { const val = parseFloat(fStr.replace('+', '')); if (val === 0) c = 'neutral-diff'; else if (fStr.startsWith('-')) c = 'negative-diff'; } else c = '';
+                lb2.insertRow().innerHTML = `<td><b>${displayRank}</b></td><td>#${escapeHtml(r.numara)}</td><td>${escapeHtml(r.isim)}</td><td>${escapeHtml(r.tablo_2_bilgi.sure)}</td><td class="${c}">${escapeHtml(fStr)}</td><td>${rankChangeHtml(r.tablo_2_bilgi.degisim)}</td>`;
+            });
+            // 2. turda cezalı yarışmacılar (1. tur süreleri 1. tur tablosunda geçerli kalır)
+            penaltyRows(racers, 2).forEach(r => {
+                lb2.insertRow().innerHTML = `<td>-</td><td>#${escapeHtml(r.numara)}</td><td>${escapeHtml(r.isim)}</td><td class="penalty-cell">${escapeHtml(r.durum)}</td><td></td><td></td>`;
+            });
+
+            const q = document.getElementById('secondRoundQueue'); q.innerHTML = '';
+            queue.forEach(r => q.insertRow().innerHTML = `<td>#${escapeHtml(r.numara)}</td><td>${escapeHtml(r.isim)}</td><td>${escapeHtml(r.tur_1_suresi_str)}</td>`);
+        }
+
+        function addRacer() { const n=document.getElementById('newRacerName').value.trim(); const d=document.getElementById('newRacerDesc').value.trim(); if(n){sendMessage('ekle',{isim:n, aciklama:d});document.getElementById('newRacerName').value='';document.getElementById('newRacerDesc').value='';} }
+        function sendStartSignal(t) {
+            const startMs = clockNow();
+            if (!activeRacerId) return;
+            const r = allRacers[activeRacerId];
+            if (!r) return;
+
+            // ÇİFT START KORUMASI: Koşu sürerken yanlışlıkla Start'a basmak kronometreyi sıfırlamasın
+            if (isTimingMaster && isTimerRunning) { showToast('Koşu zaten devam ediyor — Start yok sayıldı.'); return; }
+            if (hasPendingFor(activeRacerId)) { showToast('Bu yarışmacının önceki sinyalleri henüz sunucuya ulaşmadı — Start yok sayıldı.'); return; }
+            if (hasPendingAction('parkur_')) { showToast('Parkur değişikliği sunucudan onay bekliyor — Start yok sayıldı.'); return; }
+            if (t === 1 && r.durum !== 'HAZIR') {
+                showToast(`#${r.numara} 1. tura başlatılamaz (durum: ${r.durum}).`); return;
+            }
+            if (t === 2) {
+                const hasT1 = parseTimeStr(r.tablo_1_bilgi?.sure) < 99999999;
+                if (r.durum !== 'BEKLEMEDE' || !hasT1) { showToast(`#${r.numara} 2. tura başlatılamaz (durum: ${r.durum}).`); return; }
+            }
+
+            // SUNUCUYU BEKLEME: Kronometreyi anında yerel olarak başlat; bu cihaz zaman ustasıdır
+            localRunOffsetMs = getRunOffsetMs(r, t);
+            localStartTimeRef = startMs - localRunOffsetMs;
+            isTimingMaster = true;
+            timingMasterTurn = t;
+            setTrackTurn(t);
+            resetTurnBar();
+            startSmoothTimer();
+
+            sendMessage(t===1?'start_signal':'start_signal_tur_2', {yarismaci_id: activeRacerId});
+            saveRunState();
+        }
+
+        // Kapı bu koşuda zaten kaydedildiyse veya sıra dışıysa engelleme nedenini döndürür
+        function gateBlockReason(g) {
+            const myOrder = GATE_ORDER[g];
+            for (const sg of sentGates) {
+                if (sg === g) return `${g} bu koşuda zaten kaydedildi.`;
+                if (GATE_ORDER[sg] > myOrder) return `${g} sıra dışı: ${sg} zaten kaydedildi.`;
+            }
+            const r = allRacers[activeRacerId];
+            const tur = isTimingMaster ? timingMasterTurn : parseInt(r?.aktif_tur);
+            if (r && r.durum === 'AKTIF' && parseInt(r.aktif_tur) === tur) {
+                for (const k of r.kayitlar.filter(k => parseInt(k.tur) === tur)) {
+                    if (k.etiket === g) return `${g} bu koşuda zaten kaydedildi.`;
+                    if (GATE_ORDER[k.etiket] > myOrder) return `${g} sıra dışı: ${k.etiket} zaten kaydedildi.`;
+                }
+            }
+            return null;
+        }
+
+        // g: 'Kapı 1'…'Kapı 4' | 'Bitiş'. auto=true ise (dönüş sayacından) engellenen sinyal için uyarı gösterilmez.
+        function sendSignal(g, auto = false) {
+            if (!activeRacerId) return;
+            const reason = gateBlockReason(g);
+            if (reason) { if (!auto) showToast(reason); return; }
+
+            // NET tur süresi (2. turda T1 ofseti çıkarılır; çifte sayım olmaz)
+            const clientMs = isTimerRunning ? Math.max(0, clockNow() - localStartTimeRef - localRunOffsetMs) : null;
+            sentGates.add(g);
+
+            const payload = {yarismaci_id: activeRacerId};
+            if (g !== 'Bitiş') payload.gate = g;
+            if (clientMs !== null) payload.client_time = clientMs / 1000.0;
+
+            sendMessage(g === 'Bitiş' ? 'finish_signal' : 'lap_signal', payload);
+            saveRunState();
+        }
+
+        function sendFinishSignal() { sendSignal('Bitiş'); }
+
+        // --- CEZA / KOŞU İPTALİ / RESET GERİ ALMA ---
+        // İki basışla onay: ilk basış butonu "EMİN MİSİN?" yapar, 3 sn içinde ikinci basış işlemi yapar.
+        function confirmAction(btn, fn) {
+            const label = btn.dataset.label || btn.textContent;
+            if (btn.dataset.confirming === 'true') {
+                clearTimeout(btn._confirmTimer);
+                btn.dataset.confirming = 'false'; btn.classList.remove('confirming'); btn.textContent = label;
+                fn();
+            } else {
+                btn.dataset.confirming = 'true'; btn.classList.add('confirming'); btn.textContent = `${label}: EMİN MİSİN?`;
+                btn._confirmTimer = setTimeout(() => { btn.dataset.confirming = 'false'; btn.classList.remove('confirming'); btn.textContent = label; }, 3000);
+            }
+        }
+
+        function sendPenalty(ceza) {
+            if (!activeRacerId) return;
+            sendMessage('ceza', { yarismaci_id: activeRacerId, ceza });
+        }
+
+        function sendRacerCommand(action) {
+            if (!activeRacerId) return;
+            sendMessage(action, { yarismaci_id: activeRacerId });
+        }
+
+        // Seçili yarışmacının durumuna göre yalnızca anlamlı ceza butonlarını etkinleştir (sunucu kurallarıyla aynı)
+        function updateActionButtons(racer) {
+            const d = racer ? racer.durum : null;
+            const set = (id, enabled) => { const b = document.getElementById(id); if (b) b.disabled = !enabled; };
+            set('btnDNF', d === 'AKTIF');
+            set('btnDSQ', ['AKTIF', 'BEKLEMEDE', 'TAMAMLANDI'].includes(d));
+            set('btnDNS', ['HAZIR', 'BEKLEMEDE'].includes(d));
+            set('btnCancelRun', d === 'AKTIF');
+            set('btnClearPenalty', isCeza(racer) && racer.ceza_geri_alinabilir);
+        }
+
+        // Raporlarda turun kapıları: parkurdaki kapılar, kayıtlarda fazlası varsa (eski kayıt) o kadar
+        function reportGates(turn) {
+            let n = courseOf(turn).kapilar.length;
+            Object.values(allRacers).forEach(r => r.kayitlar.forEach(k => {
+                if (parseInt(k.tur) === turn && k.etiket !== 'Bitiş') n = Math.max(n, GATE_ORDER[k.etiket] || 0);
+            }));
+            return Array.from({ length: n }, (_, i) => `Kapı ${i + 1}`);
+        }
+        function recTime(r, turn, label) { return r.kayitlar.find(k => parseInt(k.tur) === turn && k.etiket === label)?.sure || '-'; }
+
+        function downloadResultsCSV() {
+            const points = [1, 2].flatMap(t => [...reportGates(t), 'Bitiş'].map(lb => [t, lb]));
+            let csvContent = "\uFEFF"; 
+            csvContent += "Numara,İsim,Durum,Ceza Turu,Aktif Tur,Tur 1 Sure,Tur 2 Sure," + points.map(([t, lb]) => `${lb.replace('Kapı', 'Kapi').replace('Bitiş', 'Bitis')} (T${t})`).join(',') + "\n";
+
+            Object.values(allRacers).forEach(r => {
+                let no = r.numara || "-"; let isim = r.isim || "-"; let durum = r.durum || "-"; let tur = r.aktif_tur || "-";
+                let t1Sure = (r.tablo_1_bilgi && r.tablo_1_bilgi.sure) ? r.tablo_1_bilgi.sure : "-";
+                let t2Sure = (r.tablo_2_bilgi && r.tablo_2_bilgi.sure) ? r.tablo_2_bilgi.sure : "-";
+                
+                let cezaTuru = isCeza(r) ? r.ceza_turu : "-";
+                let row = `${no},${isim},${durum},${cezaTuru},${tur},${t1Sure},${t2Sure},${points.map(([t, lb]) => recTime(r, t, lb)).join(',')}`;
+                csvContent += row + "\n";
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const date = new Date();
+            const dateStr = `${date.getDate()}_${date.getMonth()+1}_${date.getFullYear()}`;
+            
+            if (link.download !== undefined) {
+                const url = URL.createObjectURL(blob); link.setAttribute("href", url);
+                link.setAttribute("download", `Alp_Disiplini_Antrenman_${dateStr}.csv`); link.style.visibility = 'hidden';
+                document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            }
+        }
+
+        function replaceTRChars(str) {
+            return str || "";
+        }
+
+        function downloadResultsPDF() {
+            if (!window.jspdf) { alert("PDF kutuphanesi yuklenemedi. Lutfen internet baglantinizi kontrol edin."); return; }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'pt', 'a4');
+            
+            if (window.pdfMake && window.pdfMake.vfs && window.pdfMake.vfs['Roboto-Regular.ttf']) {
+                doc.addFileToVFS('Roboto-Regular.ttf', window.pdfMake.vfs['Roboto-Regular.ttf']);
+                doc.addFont('Roboto-Regular.ttf', 'Roboto', 'normal');
+                doc.setFont('Roboto');
+            }
+
+            const title = document.getElementById('pdfReportTitle').value.trim() || "Alp Disiplini Sonuc Raporu";
+            
+            let dateStr = new Date().toLocaleString('tr-TR');
+            
+            doc.setFontSize(18);
+            doc.text(replaceTRChars(title), 40, 40);
+            doc.setFontSize(10);
+            doc.text("Tarih: " + dateStr, 40, 55);
+
+            // 1. Tur Tablosu
+            let t1Data = [];
+            let list1 = Object.values(allRacers).filter(r => r.tablo_1_bilgi && r.tablo_1_bilgi.sure && r.tablo_1_bilgi.sure !== '---' && r.tablo_1_bilgi.sure !== '00:00.00');
+            list1.sort((a,b) => parseTimeStr(a.tablo_1_bilgi.sure) - parseTimeStr(b.tablo_1_bilgi.sure));
+            let t1Rank = 1, lastT1Time = -1;
+            list1.forEach((r, i) => {
+                let currentMs = Math.round(parseTimeStr(r.tablo_1_bilgi.sure) * 100);
+                if (currentMs !== lastT1Time) { t1Rank = i + 1; lastT1Time = currentMs; }
+                t1Data.push([t1Rank, r.numara, replaceTRChars(r.isim), r.tablo_1_bilgi.sure]);
+            });
+            penaltyRows(Object.values(allRacers), 1).forEach(r => t1Data.push(['-', r.numara, replaceTRChars(r.isim), r.durum]));
+
+            doc.setFontSize(14);
+            doc.text("1. Tur Siralamasi", 40, 80);
+            
+            doc.autoTable({
+                startY: 90,
+                head: [['Sira', 'Bib', 'Isim', 'Sure']],
+                body: t1Data,
+                theme: 'striped',
+                styles: { font: 'Roboto' },
+                headStyles: { fillColor: [44, 62, 80], font: 'Roboto' }
+            });
+
+            // 2. Tur Tablosu
+            let t2Data = [];
+            let list2 = Object.values(allRacers).filter(r => r.tablo_2_bilgi && r.tablo_2_bilgi.sure && r.tablo_2_bilgi.sure !== '---' && r.tablo_2_bilgi.sure !== '00:00.00');
+            list2.sort((a,b) => parseTimeStr(a.tablo_2_bilgi.sure) - parseTimeStr(b.tablo_2_bilgi.sure));
+            let t2Rank = 1, lastT2Time = -1;
+            list2.forEach((r, i) => {
+                let currentMs = Math.round(parseTimeStr(r.tablo_2_bilgi.sure) * 100);
+                if (currentMs !== lastT2Time) { t2Rank = i + 1; lastT2Time = currentMs; }
+                // Sıra değişimi PDF'te yalnızca rakamla (yazı tipinde ▲▼ olmayabilir): +3 / -2 / =
+                const dg = r.tablo_2_bilgi.degisim;
+                const dgStr = typeof dg !== 'number' ? '' : dg > 0 ? `+${dg}` : dg < 0 ? `${dg}` : '=';
+                t2Data.push([t2Rank, r.numara, replaceTRChars(r.isim), r.tablo_2_bilgi.sure, r.tablo_2_bilgi.fark || "", dgStr]);
+            });
+            penaltyRows(Object.values(allRacers), 2).forEach(r => t2Data.push(['-', r.numara, replaceTRChars(r.isim), r.durum, "", ""]));
+
+            let finalY = doc.lastAutoTable.finalY || 90;
+            doc.text("2. Tur (Genel) Siralamasi", 40, finalY + 30);
+            
+            doc.autoTable({
+                startY: finalY + 40,
+                head: [['Sira', 'Bib', 'Isim', 'Toplam Sure', 'Fark', 'Degisim']],
+                body: t2Data,
+                theme: 'striped',
+                styles: { font: 'Roboto' },
+                headStyles: { fillColor: [41, 128, 185], font: 'Roboto' }
+            });
+
+            // Detaylı Sektör Tablosu (Yeni Sayfa)
+            doc.addPage();
+            doc.setFontSize(14);
+            doc.text("Sektor Analizi (Gecis Noktalari)", 40, 40);
+
+            const g1 = reportGates(1), g2 = reportGates(2);
+            let sectorData = [];
+            Object.values(allRacers).forEach(r => {
+                let t1Sure = r.tablo_1_bilgi?.sure || (isCeza(r) && r.ceza_turu === 1 ? r.durum : "-");
+                let t2Sure = r.tablo_2_bilgi?.sure || (isCeza(r) && r.ceza_turu === 2 ? r.durum : "-");
+
+                sectorData.push([r.numara, replaceTRChars(r.isim), ...g1.map(g => recTime(r, 1, g)), t1Sure, ...g2.map(g => recTime(r, 2, g)), t2Sure]);
+            });
+
+            doc.autoTable({
+                startY: 50,
+                head: [['Bib', 'Isim', ...g1.map((_, i) => `T1 K${i + 1}`), 'T1 Bitis', ...g2.map((_, i) => `T2 K${i + 1}`), 'T2 Bitis']],
+                body: sectorData,
+                theme: 'grid',
+                styles: { fontSize: g1.length + g2.length > 4 ? 7 : 9, halign: 'center', font: 'Roboto' },
+                headStyles: { fillColor: [142, 68, 173], font: 'Roboto' }
+            });
+
+            doc.save("Yaris_Raporu.pdf");
+        }
+
+        // Sunucudaki fark hesabıyla aynı lider tanımı kullanılır:
+        //   1. tur -> en hızlı 1. tur süresi, 2. tur -> en iyi toplam süre (iki turu bitirenler).
+        function getTargetTimeForNextGate(currentTurn, myRecs) {
+            // Sıradaki kapı, geçilen kapıların SAYISINA değil ETİKETİNE göre bulunur (atlanan kapıda kaymaz)
+            const has = (lbl) => myRecs.some(r => r.etiket === lbl);
+            const points = [...gateLabels(currentTurn), 'Bitiş'];
+            const targetGate = points[points.findLastIndex(has) + 1];
+            if (!targetGate) return null;
+
+            let leaderRacer = null;
+            let allVals = Object.values(allRacers);
+
+            // 1. ADIM: Mevcut Lideri Bul (Tur 1 veya Tur 2'yi bitiren en hızlı kişi)
+            if (currentTurn === 1) {
+                let bitirenler = allVals.filter(r => r.tablo_1_bilgi && r.tablo_1_bilgi.sure && r.tablo_1_bilgi.sure !== '---' && r.tablo_1_bilgi.sure !== '00:00.00');
+                if (bitirenler.length > 0) {
+                    bitirenler.sort((a,b) => parseTimeStr(a.tablo_1_bilgi.sure) - parseTimeStr(b.tablo_1_bilgi.sure));
+                    leaderRacer = bitirenler[0]; // 1. Turun Genel Lideri
+                }
+            } else if (currentTurn === 2) {
+                let bitirenler = allVals.filter(r => r.tablo_2_bilgi && r.tablo_2_bilgi.sure && r.tablo_2_bilgi.sure !== '---' && r.tablo_2_bilgi.sure !== '00:00.00');
+                if (bitirenler.length > 0) {
+                    bitirenler.sort((a,b) => parseTimeStr(a.tablo_2_bilgi.sure) - parseTimeStr(b.tablo_2_bilgi.sure));
+                    leaderRacer = bitirenler[0]; // 2. Turun (Yarışın) Genel Lideri
+                }
+            }
+
+            // 2. ADIM: Eğer lider koltuğunda biri varsa, KESİNLİKLE liderin o kapıdaki süresini hedef olarak dön!
+            if (leaderRacer && leaderRacer.kayitlar) {
+                let rec = leaderRacer.kayitlar.find(k => parseInt(k.tur) === currentTurn && k.etiket === targetGate);
+                if (rec && rec.sure && rec.sure !== '---') {
+                    return parseTimeStr(rec.sure) * 1000;
+                }
+            }
+
+            // Lider yoksa sunucu da fark göstermez; hedef de gösterilmez (tutarlılık)
+            return null;
+        }
+
+        // ======================================================================
+        // TV MODU — 1920x1080 sahne, ekrana göre orantılı ölçeklenir.
+        // Durumlar: start öncesi (prestart), koşu (running), bitiş (finish), ceza (penalty), gizli (hidden).
+        // Sunucu / kumanda tarafına dokunmaz; yalnızca allRacers, yerel saat ve sync_bar / sync_streak verisini okur.
+        // ======================================================================
+        const TV_W = 1920, TV_H = 1080;
+        const TV_BAR = { top: 288, len: 532, startY: 266, finishY: 842 };
+        const TV_SPLIT_MS = 3000;     // ara zamanda saat kutusunun fark olarak kalma süresi
+        const TV_FINISH_MS = 12000;   // bitiş gösteriminin toplam süresi
+        const TV_PENALTY_MS = 6000;   // DNF/DSQ/DNS gösterimi
+        const TV_TARGET_MS = 3000;    // hedef süre, hedefe bu kadar kala görünür
+        const TV_COMBO_MS = 3000;     // kritik seri gösterimi
+        const TV_ICON_GAIN = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></svg>';
+        const TV_PAGE_ROWS = 10;      // sonuç listesinde sayfa başına sporcu
+        const TV_PAGE_MS = 8000;      // sonuç listesinde sayfa süresi
+        const TV_ICON_START = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M6 11l6-6 6 6"/></svg>';
+        const TV_ICON_FINISH = '<svg width="20" height="20" viewBox="0 0 4 4"><rect width="4" height="4" fill="#fff"/><rect width="1" height="1" fill="#16286B"/><rect x="2" width="1" height="1" fill="#16286B"/><rect x="1" y="1" width="1" height="1" fill="#16286B"/><rect x="3" y="1" width="1" height="1" fill="#16286B"/><rect y="2" width="1" height="1" fill="#16286B"/><rect x="2" y="2" width="1" height="1" fill="#16286B"/><rect x="1" y="3" width="1" height="1" fill="#16286B"/><rect x="3" y="3" width="1" height="1" fill="#16286B"/></svg>';
+
+        let tvBars = {};  // "yarismaciId_tur" -> { colors, turn, s, streaks }
+        const tv = { racerId: null, runKey: null, statusKey: null, phase: 'hidden', phaseAt: 0, seen: new Set(), split: null, cache: {} };
+
+        function toggleTVMode() { document.body.classList.toggle('tv-mode'); tv.cache = {}; tvFit(); }
+        function tvFit() {
+            const st = document.getElementById('tv-stage');
+            if (!st) return;
+            const s = Math.min(window.innerWidth / TV_W, window.innerHeight / TV_H);
+            st.style.transform = `translate(-50%, -50%) scale(${s})`;
+        }
+        window.addEventListener('resize', tvFit);
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('tv-mode')) toggleTVMode(); });
+
+        // --- İsim ve bayrak ---
+        function tvParseName(full) {
+            let s = String(full || '').trim(), country = '';
+            const m = s.match(/\(([^)]*)\)\s*$/);
+            if (m) { country = m[1].trim().toUpperCase(); s = s.slice(0, m.index).trim(); }
+            const parts = s.split(/\s+/).filter(Boolean);
+            const last = parts.length ? parts.pop() : '';
+            return { first: parts.join(' '), last, country };
+        }
+        function tvStar(cx, cy, R, r, rotDeg) {
+            const pts = [];
+            for (let i = 0; i < 10; i++) {
+                const a = (rotDeg + i * 36) * Math.PI / 180, rad = i % 2 ? r : R;
+                pts.push(`${(cx + rad * Math.cos(a)).toFixed(3)},${(cy + rad * Math.sin(a)).toFixed(3)}`);
+            }
+            return pts.join(' ');
+        }
+        // Bayraklar küçük SVG olarak çizilir (Windows bayrak emojilerini göstermediği için)
+        const TV_FLAGS = (() => {
+            const h = (...c) => c.map((col, i) => `<rect y="${(i * 2 / c.length).toFixed(3)}" width="3" height="${(2 / c.length + 0.01).toFixed(3)}" fill="${col}"/>`).join('');
+            const v = (...c) => c.map((col, i) => `<rect x="${i}" width="1.01" height="2" fill="${col}"/>`).join('');
+            const cross = (bg, fg, inner) => `<rect width="3" height="2" fill="${bg}"/><rect x="0.75" width="0.5" height="2" fill="${fg}"/><rect y="0.75" width="3" height="0.5" fill="${fg}"/>`
+                + (inner ? `<rect x="0.875" width="0.25" height="2" fill="${inner}"/><rect y="0.875" width="3" height="0.25" fill="${inner}"/>` : '');
+            let usa = '';
+            for (let i = 0; i < 13; i++) usa += `<rect y="${(i * 2 / 13).toFixed(3)}" width="3" height="${(2 / 13 + 0.01).toFixed(3)}" fill="${i % 2 ? '#fff' : '#B22234'}"/>`;
+            usa += `<rect width="1.2" height="${(14 / 13).toFixed(3)}" fill="#3C3B6E"/>`;
+            return {
+                TUR: `<rect width="3" height="2" fill="#E30A17"/><circle cx="1" cy="1" r="0.5" fill="#fff"/><circle cx="1.125" cy="1" r="0.4" fill="#E30A17"/><polygon points="${tvStar(1.62, 1, 0.25, 0.1, 180)}" fill="#fff"/>`,
+                AUT: h('#ED2939', '#fff', '#ED2939'), GER: h('#000', '#DD0000', '#FFCE00'), NED: h('#AE1C28', '#fff', '#21468B'),
+                SLO: h('#fff', '#005DA4', '#ED1C24'), CRO: h('#FF0000', '#fff', '#171796'), SVK: h('#fff', '#0B4EA2', '#EE1C25'),
+                BUL: h('#fff', '#00966E', '#D62612'), HUN: h('#CD2A3E', '#fff', '#436F4D'), POL: h('#fff', '#DC143C'),
+                UKR: h('#0057B7', '#FFD700'), LIE: h('#002B7F', '#CE1126'), EST: h('#0072CE', '#000', '#fff'), LTU: h('#FDB913', '#006A44', '#C1272D'),
+                ARM: h('#D90012', '#0033A0', '#F2A800'), LAT: h('#9E3039', '#fff', '#9E3039'),
+                FRA: v('#0055A4', '#fff', '#EF4135'), ITA: v('#009246', '#fff', '#CE2B37'), BEL: v('#000', '#FDDA24', '#EF3340'),
+                IRL: v('#169B62', '#fff', '#FF883E'), ROU: v('#002B7F', '#FCD116', '#CE1126'),
+                SUI: `<rect width="3" height="2" fill="#DA291C"/><rect x="1.3" y="0.45" width="0.4" height="1.1" fill="#fff"/><rect x="0.95" y="0.8" width="1.1" height="0.4" fill="#fff"/>`,
+                NOR: cross('#BA0C2F', '#fff', '#00205B'), ISL: cross('#02529C', '#fff', '#DC1E35'), SWE: cross('#006AA7', '#FECC00'),
+                FIN: cross('#fff', '#002F6C'), DEN: cross('#C8102E', '#fff'),
+                ESP: `<rect width="3" height="2" fill="#AA151B"/><rect y="0.5" width="3" height="1" fill="#F1BF00"/>`,
+                CZE: `<rect width="3" height="1" fill="#fff"/><rect y="1" width="3" height="1" fill="#D7141A"/><polygon points="0,0 1.5,1 0,2" fill="#11457E"/>`,
+                JPN: `<rect width="3" height="2" fill="#fff"/><circle cx="1.5" cy="1" r="0.6" fill="#BC002D"/>`,
+                CAN: `<rect width="3" height="2" fill="#fff"/><rect width="0.75" height="2" fill="#D52B1E"/><rect x="2.25" width="0.75" height="2" fill="#D52B1E"/><polygon points="${tvStar(1.5, 1, 0.42, 0.2, -90)}" fill="#D52B1E"/>`,
+                USA: usa,
+            };
+        })();
+        function tvFlagSvg(code, w, h) {
+            const b = TV_FLAGS[code];
+            return b ? `<svg viewBox="0 0 3 2" width="${w}" height="${h}" preserveAspectRatio="none" style="display:block;box-shadow:0 0 0 1px rgba(22,40,107,0.25)">${b}</svg>` : '';
+        }
+        function tvFlagBlock(code) { return code ? `${tvFlagSvg(code, 46, 31)}<div>${escapeHtml(code)}</div>` : ''; }
+        function tvFlagSmall(code) {
+            if (!code) return '<span></span>';
+            return TV_FLAGS[code] ? `<span>${tvFlagSvg(code, 36, 24)}</span>` : `<span class="tvs-code">${escapeHtml(code)}</span>`;
+        }
+        function tvSafeColor(c) { return /^#[0-9a-fA-F]{3,8}$/.test(String(c || '')) ? c : '#8FA3CC'; }
+
+        // --- Süre biçimleri ---
+        // Koşarken saniyenin onda biri ("41.2", "1:08.4"); ara zaman / bitişte yüzde biri ("41.23", "1:09.40")
+        function tvFmtTenths(ms) {
+            ms = Math.max(0, Math.floor(ms));
+            const tenths = Math.floor(ms / 100), s = Math.floor(tenths / 10), m = Math.floor(s / 60), ss = s % 60;
+            return m > 0 ? `${m}:${String(ss).padStart(2, '0')}.${tenths % 10}` : `${ss}.${tenths % 10}`;
+        }
+        function tvFmtCs(cs) {
+            cs = Math.max(0, Math.round(cs));
+            const s = Math.floor(cs / 100), m = Math.floor(s / 60), ss = s % 60, hh = String(cs % 100).padStart(2, '0');
+            return m > 0 ? `${m}:${String(ss).padStart(2, '0')}.${hh}` : `${ss}.${hh}`;
+        }
+        function tvFmtHund(ms) { return tvFmtCs(Math.floor(Math.round(ms) / 10)); }
+        function tvFmtServer(str) { const sec = parseTimeStr(str); return sec >= 99999999 ? '' : tvFmtCs(Math.round(sec * 100)); }
+        function tvFmtDiff(sec) {
+            const cs = Math.round(sec * 100);
+            if (cs === 0) return '0.00';
+            const a = Math.abs(cs);
+            return `${cs < 0 ? '−' : '+'}${Math.floor(a / 100)}.${String(a % 100).padStart(2, '0')}`;
+        }
+        function tvShowDiff(str) { return String(str || '').replace('-', '−'); }
+        function tvVarOfNum(sec) { const cs = Math.round(sec * 100); return cs < 0 ? 'g' : cs > 0 ? 'r' : ''; }
+        function tvVarOfStr(str) {
+            const s = String(str || '');
+            if (!s || s === '---') return '';
+            const val = parseFloat(s.replace('−', '-'));
+            return val < 0 ? 'g' : val > 0 ? 'r' : '';
+        }
+
+        // --- Sıralama ve fark hesapları (sunucudaki lider tanımıyla aynı) ---
+        const TV_NONE = 99999999;
+        function tvT1(r) { return parseTimeStr(r?.tablo_1_bilgi?.sure); }
+        function tvT2(r) { return parseTimeStr(r?.tablo_2_bilgi?.sure); }
+        function tvWithRanks(list) {
+            list.sort((a, b) => a.t - b.t || a.r.numara - b.r.numara);
+            list.forEach((x, i) => { x.rank = (i > 0 && x.t === list[i - 1].t) ? list[i - 1].rank : i + 1; });
+            return list;
+        }
+        function tvRanked(turn) {
+            const key = turn === 1 ? tvT1 : tvT2;
+            return tvWithRanks(Object.values(allRacers).map(r => ({ r, sec: key(r) })).filter(x => x.sec < TV_NONE).map(x => ({ r: x.r, t: Math.round(x.sec * 100) })));
+        }
+        function tvRankOf(turn, id) { const x = tvRanked(turn).find(x => x.r.id === id); return x ? x.rank : null; }
+        function tvRun2Rank(id) {
+            const list = Object.values(allRacers).filter(r => tvT1(r) < TV_NONE && tvT2(r) < TV_NONE)
+                .map(r => ({ r, t: Math.round((tvT2(r) - tvT1(r)) * 100) }));
+            const x = tvWithRanks(list).find(x => x.r.id === id);
+            return x ? x.rank : null;
+        }
+        function tvSectorRank(turn, label, rec) {
+            if (!rec || !rec.sektor_sure) return null;
+            const mine = Math.round(parseTimeStr(rec.sektor_sure) * 100);
+            const all = [];
+            Object.values(allRacers).forEach(r => {
+                if (isCeza(r) && r.ceza_turu === turn) return;
+                r.kayitlar.forEach(k => { if (parseInt(k.tur) === turn && k.etiket === label && k.sektor_sure) all.push(Math.round(parseTimeStr(k.sektor_sure) * 100)); });
+            });
+            all.sort((a, b) => a - b);
+            const i = all.indexOf(mine);
+            return i >= 0 ? { rank: i + 1, count: all.length } : null;
+        }
+        // Karşılaştırılacak bir lider var mı? (1. tur: 1. turu bitiren başka biri; 2. tur: iki turu bitiren başka biri)
+        function tvHasLeader(turn, excludeId) {
+            return Object.values(allRacers).some(r => r.id !== excludeId && (turn === 1 ? tvT1(r) < TV_NONE : (r.durum === 'TAMAMLANDI' && tvT2(r) < TV_NONE)));
+        }
+        // Start avantajı: kendi 1. tur süresi - genel liderin (iki turu bitirmiş en iyi) 1. tur süresi
+        function tvStartAdv(r) {
+            if (tvT1(r) >= TV_NONE) return null;
+            const fin = Object.values(allRacers).filter(x => x.id !== r.id && x.durum === 'TAMAMLANDI' && tvT2(x) < TV_NONE)
+                .sort((a, b) => tvT2(a) - tvT2(b) || a.numara - b.numara);
+            return fin.length ? tvT1(r) - tvT1(fin[0]) : null;
+        }
+        // 1. tur liderine fark: kendi 1. tur süresi - 1. turun en iyi süresi
+        function tvGapToRun1Leader(r) {
+            const best = tvRanked(1)[0];
+            return (best && tvT1(r) < TV_NONE) ? tvT1(r) - tvT1(best.r) : null;
+        }
+
+        // --- Pist çubuğu verisi (sync_bar / sync_streak) ---
+        function tvBarFor(key, s) {
+            let b = tvBars[key];
+            if (!b || (s && b.s && s !== b.s)) b = tvBars[key] = { colors: [], turn: 0, streaks: [], s: s || null };
+            if (s && !b.s) b.s = s;
+            return b;
+        }
+        function tvOnBar(d) {
+            if (!d || !d.r) return;
+            const b = tvBarFor(`${d.r}_${parseInt(d.u) || 1}`, d.s);
+            const t = parseInt(d.t);
+            if (t > 0) { b.colors[t - 1] = tvSafeColor(d.c); b.turn = Math.max(b.turn, t); }
+        }
+        // Kritik seri: seri bittiğinde gelir, TV_COMBO_MS boyunca pist çubuğunda gösterilir
+        function tvOnStreak(d) {
+            if (!d || !d.r) return;
+            const b = tvBarFor(`${d.r}_${parseInt(d.u) || 1}`, d.s);
+            const n = courseOf(d.u).donus;
+            // Dönüş numaraları yoksa (eski sunucu) konum yüzdelerinden hesapla
+            let a = parseInt(d.a), z = parseInt(d.b);
+            if (!(a > 0)) a = Math.round((+d.sP / 100) * n) + 1;
+            if (!(z > 0)) z = Math.round((+d.eP / 100) * n);
+            if (!(a > 0) || !(z >= a) || b.streaks.some(x => x.a === a && x.b === z)) return;
+            b.streaks.push({ type: d.t === 'loss' ? 'loss' : 'gain', val: parseFloat(d.val) || 0, a, b: z, at: Date.now() });
+        }
+        // Sayfası yenilenen zaman ustası cihaz: yerel dönüş verisini TV çubuğuna geri yükler
+        function tvAdoptLocalRun() {
+            if (!activeRacerId) return;
+            const key = `${activeRacerId}_${timingMasterTurn}`;
+            const old = tvBars[key];
+            tvBars[key] = { colors: turnColors.map(tvSafeColor), turn: currentTurnCount,
+                            s: Math.round(localStartTimeRef), streaks: old ? old.streaks : [] };
+        }
+
+        // --- Durum makinesi ---
+        function tvGo(phase) { tv.phase = phase; tv.phaseAt = Date.now(); if (phase !== 'running') tv.split = null; }
+
+        function tvUpdateState(r, now) {
+            const turn = parseInt(r.aktif_tur) || 1;
+            const runKey = `${r.id}_${turn}`;
+            const labels = new Set(r.kayitlar.filter(k => parseInt(k.tur) === turn).map(k => k.etiket));
+            const statusKey = `${r.durum}|${turn}|${r.ceza_turu || ''}`;
+
+            if (tv.racerId !== r.id) {
+                // Yeni seçilen yarışmacı: o anki durumuna uygun ekranı göster
+                tv.racerId = r.id; tv.runKey = runKey; tv.statusKey = statusKey; tv.seen = new Set(labels);
+                if (r.durum === 'AKTIF') tvGo('running');
+                else if (isCeza(r)) tvGo('penalty');
+                else if (r.durum === 'TAMAMLANDI') tvGo('finish');
+                else tvGo('prestart');
+                return;
+            }
+            if (runKey !== tv.runKey) { tv.runKey = runKey; tv.seen = new Set(labels); }
+
+            if (statusKey !== tv.statusKey) {
+                tv.statusKey = statusKey;
+                if (r.durum === 'AKTIF') { tv.seen = new Set(labels); tvGo('running'); }
+                else if (isCeza(r)) tvGo('penalty');
+                else if (labels.has('Bitiş') && !tv.seen.has('Bitiş')) { tv.seen.add('Bitiş'); tvGo('finish'); }
+                else if (r.durum === 'HAZIR' || r.durum === 'BEKLEMEDE') { if (tv.phase !== 'finish') tvGo('prestart'); }
+                else tvGo('hidden');
+                return;
+            }
+            if (r.durum === 'AKTIF') {
+                for (const lb of labels) {
+                    if (tv.seen.has(lb)) continue;
+                    tv.seen.add(lb);
+                    if (lb !== 'Bitiş') tv.split = { label: lb, at: now };
+                }
+            }
+        }
+
+        // --- Çizim yardımcıları (yalnızca değişeni günceller) ---
+        function tvEl(id) { return document.getElementById(id); }
+        function tvText(id, v) { const el = tvEl(id); v = v == null ? '' : String(v); if (el && el.textContent !== v) el.textContent = v; }
+        function tvHtml(id, v) { const el = tvEl(id); if (el && tv.cache[id] !== v) { tv.cache[id] = v; el.innerHTML = v; } }
+        function tvOn(id, on) { const el = tvEl(id); if (el) el.classList.toggle('on', !!on); }
+        function tvVariant(id, v) { const el = tvEl(id); if (el) { el.classList.toggle('g', v === 'g'); el.classList.toggle('r', v === 'r'); } }
+        function tvHide(id, hide) { const el = tvEl(id); if (el) el.classList.toggle('tv-hide', !!hide); }
+
+        function tvBarHtml(r, turn, recs) {
+            const b = tvBars[`${r.id}_${turn}`] || { colors: [], turn: 0, streaks: [] };
+            const n = courseOf(turn).donus;
+            const Y = (t) => TV_BAR.top + Math.max(0, Math.min(1, t / n)) * TV_BAR.len;
+            const mapC = (c) => (!c || c.toLowerCase() === '#eeeeee') ? '#8FA3CC' : c;  // referans koşusunda renk yok
+            let h = `<div class="tvbar-track" style="top:${TV_BAR.top}px;height:${TV_BAR.len}px"></div>`;
+            b.colors.forEach((c, i) => {
+                h += `<div class="tvbar-seg" style="top:${Y(i).toFixed(1)}px;height:${(Y(i + 1) - Y(i) + 0.6).toFixed(1)}px;background:${mapC(c)}"></div>`;
+            });
+
+            // Sektör sınırları ve etiketleri (S1, S2 …)
+            const has = (lb) => recs.some(k => k.etiket === lb);
+            const leader = tvHasLeader(turn, r.id);
+            const sectors = sectorsOf(turn);
+            const gates = sectors.slice(0, -1);
+            const curSec = sectors[Math.min(sectors.length - 1, sectors.findLastIndex(x => has(x.lb)) + 1)];
+
+            // Sektör geçiş anı: kapı geçildiğinde (ve bitişte) biten sektör renklenir, ortasında sektör ivmesi yazar
+            const flashLabel = (tv.phase === 'running' && tv.split) ? tv.split.label : (tv.phase === 'finish' ? 'Bitiş' : null);
+            const flashRec = flashLabel ? recs.find(k => k.etiket === flashLabel && k.sektor_sure) : null;
+            const flashSec = flashRec ? sectors.find(x => x.lb === flashLabel) : null;
+
+            gates.forEach(x => { h += `<div class="tvbar-line" style="top:${(Y(x.z) - 1).toFixed(1)}px"></div>`; });
+            sectors.forEach(x => {
+                const { ad: s, a, z } = x;
+                if (flashSec === x) return;  // geçiş anında bu sektörün yerine ivme etiketi çıkar
+                h += `<div class="tvbar-sec${x === curSec ? ' cur' : ''}" style="top:${((Y(a) + Y(z)) / 2).toFixed(1)}px">${s}</div>`;
+            });
+            if (flashSec) {
+                const { ad: s, a, z } = flashSec;
+                const cls = leader ? tvVarOfStr(flashRec.sektor_fark) : '';
+                const val = leader ? tvShowDiff(flashRec.sektor_fark) : tvFmtServer(flashRec.sektor_sure);
+                h += `<div class="tvbar-band ${cls}" style="top:${Y(a).toFixed(1)}px;height:${(Y(z) - Y(a)).toFixed(1)}px"></div>`;
+                h += `<div class="tvbar-tag small sec ${cls}" style="top:${((Y(a) + Y(z)) / 2).toFixed(1)}px"><b>${s}</b>${escapeHtml(val)}</div>`;
+            }
+            h += `<div class="tvbar-icon" style="top:${TV_BAR.startY - 20}px">${TV_ICON_START}</div>`;
+            h += `<div class="tvbar-icon" style="top:${TV_BAR.finishY - 20}px">${TV_ICON_FINISH}</div>`;
+
+
+            // Görünür kritik seriler (3 sn): konumları, "EN İYİ" ile çakışma kontrolünde de kullanılır
+            const now = Date.now();
+            const combos = (b.streaks || []).filter(s => now - s.at < TV_COMBO_MS).map(s => {
+                const y1 = Y(s.a - 1), y2 = Y(s.b);
+                const mid = (y1 + y2) / 2, hgt = Math.max(96, y2 - y1 + 28);
+                return { s, mid, hgt, top: mid - hgt / 2, bottom: mid + hgt / 2 };
+            });
+            // Kombo öncelikli: kombo işareti ya da etiketiyle aynı hizadaki "EN İYİ" o sırada gösterilmez
+            const hitsCombo = (gy) => combos.some(c => gy >= c.top - 24 && gy <= c.bottom + 24);
+
+            // Geçilen kapılar: son kapı renkli etiket, öncekiler soluk.
+            // "EN İYİ" yalnızca kapı geçiş anında (saat kutusunun fark gösterdiği 3 sn) görünür.
+            const passed = gates.map(({ lb, z: t }) => ({ lb, t, k: recs.find(x => x.etiket === lb) })).filter(g => g.k);
+            const latest = passed[passed.length - 1];
+            passed.forEach(g => {
+                const y = Y(g.t).toFixed(1);
+                const txt = escapeHtml(leader ? tvShowDiff(g.k.fark) : tvFmtServer(g.k.sure));
+                if (g === latest) {
+                    h += `<div class="tvbar-tag ${leader ? tvVarOfStr(g.k.fark) : ''}" style="top:${y}px">${txt}</div>`;
+                    const atSplit = tv.phase === 'running' && tv.split && tv.split.label === g.lb;
+                    const sr = atSplit && leader ? tvSectorRank(turn, g.lb, g.k) : null;
+                    if (sr && sr.rank === 1 && sr.count > 1 && !hitsCombo(Y(g.t))) h += `<div class="tvbar-best" style="top:${y}px">En iyi</div>`;
+                } else {
+                    h += `<div class="tvbar-old" style="top:${y}px">${txt}</div>`;
+                }
+            });
+
+            // 2. tur: start avantajı pistin tepesinde sabit
+            if (turn === 2) {
+                const adv = tvStartAdv(r);
+                if (adv !== null) h += `<div class="tvbar-tag small ${tvVarOfNum(adv)}" style="top:${TV_BAR.startY}px">${tvFmtDiff(adv)}</div>`;
+            }
+
+            // Sporcunun konumu ve dönüş numarası
+            const t = b.turn || 0;
+            const y = Y(t);
+            h += `<div class="tvbar-dot" style="top:${y.toFixed(1)}px;background:${t > 0 ? mapC(b.colors[t - 1]) : '#F2C200'}"></div>`;
+            if (t > 0 && t < n) h += `<div class="tvbar-turn" style="top:${(y + 16).toFixed(1)}px">${t}</div>`;
+
+            // Kritik seri: seri boyunca altıgen işaret (uçlarda ilk/son dönüş), solunda toplam fark — 3 sn.
+            // Toplam fark etiketi her zaman kendi işaretinin ortasında durur (kaydırılmaz).
+            combos.forEach(({ s, mid, hgt, top }) => {
+                const cls = s.type === 'gain' ? 'g' : 'r';
+                h += `<div class="tvcombo ${cls}" style="top:${top.toFixed(1)}px;height:${hgt.toFixed(1)}px">`
+                   + `<span class="tvcombo-n">${s.a}</span><span class="tvcombo-i">${s.type === 'gain' ? TV_ICON_GAIN : '!'}</span><span class="tvcombo-n">${s.b}</span></div>`;
+                h += `<div class="tvcombo-tag ${cls}" style="top:${mid.toFixed(1)}px">${tvFmtDiff(s.val)}</div>`;
+            });
+            return h;
+        }
+
+        function tvStandingsHtml(turn, meId) {
+            const list = tvRanked(turn);
+            if (!list.length) return '';
+            const leadT = list[0].t;
+            const row = (x) => {
+                const nm = tvParseName(x.r.isim);
+                const cls = x.rank === 1 ? 'lead' : (x.r.id === meId ? 'me' : '');
+                const val = x.rank === 1 ? tvFmtCs(x.t) : tvFmtDiff((x.t - leadT) / 100);
+                // 2. turda 1. tura göre sıra değişimi (sunucuda hesaplanır)
+                let chg = '';
+                if (turn === 2) {
+                    const d = x.r.tablo_2_bilgi?.degisim;
+                    chg = typeof d !== 'number' ? '<span class="tvs-chg"></span>'
+                        : d > 0 ? `<span class="tvs-chg up">▲${d}</span>` : d < 0 ? `<span class="tvs-chg down">▼${-d}</span>` : '<span class="tvs-chg same">–</span>';
+                }
+                return `<div class="tvs-row${turn === 2 ? ' r2' : ''} ${cls}"><span>${x.rank}</span>${tvFlagSmall(nm.country)}<span class="nm">${escapeHtml(nm.last || x.r.isim)}</span>${chg}<span>${val}</span></div>`;
+            };
+            let rows = list.slice(0, 5).map(row).join('');
+            const meIdx = list.findIndex(x => x.r.id === meId);
+            if (meIdx >= 5) rows += `<div class="tvs-dots"><i></i><i></i><i></i></div>${row(list[meIdx])}`;
+            const title = tvTitle();
+            const loc = (tvEl('tvLocation')?.value || '').trim();
+            const sub = [loc, turn === 1 ? '1. tur' : '2. tur · toplam'].filter(Boolean).join(' · ');
+            return `<div class="tvs-title">${escapeHtml(title)}</div><div class="tvs-sub">${escapeHtml(sub)}</div><div class="tvs-head">Sıralama</div>${rows}`;
+        }
+
+        function tvSectorsHtml(r, turn, recs, leader) {
+            let html = '';
+            if (turn === 2) {
+                const r2 = tvRun2Rank(r.id);
+                if (r2) html += `<div class="tvsec"><span></span><span class="mid">2. TUR</span><span>${r2}</span></div>`;
+            }
+            sectorsOf(turn).forEach(({ lb, ad: name }) => {
+                const k = recs.find(x => x.etiket === lb);
+                if (!k || !k.sektor_sure) return;
+                const sr = tvSectorRank(turn, lb, k);
+                const val = leader ? tvShowDiff(k.sektor_fark) : tvFmtServer(k.sektor_sure);
+                html += `<div class="tvsec ${leader ? tvVarOfStr(k.sektor_fark) : ''}"><span>${name}</span><span class="mid">${escapeHtml(val)}</span><span>${sr ? sr.rank : ''}</span></div>`;
+            });
+            return html;
+        }
+
+        // --- Elle açılan grafikler ---
+        // Yayındaki tur: 2. tur başladıysa ya da 1. turu bekleyen kalmadıysa 2
+        function tvCurrentTurn() {
+            if (courseInfo.kilitli[2]) return 2;
+            const all = Object.values(allRacers);
+            const t1Left = all.some(r => r.durum === 'HAZIR' || (r.durum === 'AKTIF' && parseInt(r.aktif_tur) === 1));
+            return !t1Left && all.some(r => r.durum === 'BEKLEMEDE') ? 2 : 1;
+        }
+        function tvTitle() { return (tvEl('pdfReportTitle')?.value || '').trim() || 'Alp Disiplini'; }
+        // İki turda farklı parkur koşulduysa tek bir disiplin adı yazılmaz
+        function tvRaceDiscipline() { return courseOf(1).ad === courseOf(2).ad ? courseOf(1).ad : ''; }
+        function tvJoin(...parts) { return parts.filter(Boolean).map(escapeHtml).join('&nbsp; | &nbsp;'); }
+
+        function tvTitleHtml() {
+            const turn = tvCurrentTurn(), title = tvTitle(), disc = courseOf(turn).ad;
+            return `<div class="tvg-title">${disc ? `<div class="tvg-head">${escapeHtml(disc)}</div>` : ''}<div class="tvg-title-b">`
+                + `<div class="tvg-title-t${title.length > 24 ? ' long' : ''}">${escapeHtml(title)}</div>`
+                + `<div class="tvg-title-s">${tvJoin((tvEl('tvLocation')?.value || '').trim(), `${turn}. tur`)}</div></div></div>`;
+        }
+        function tvWeatherHtml() {
+            const val = (id) => (tvEl(id)?.value || '').trim();
+            let temp = val('tvTemp');
+            if (/^[-−+]?\d+([.,]\d+)?$/.test(temp)) temp = temp.replace('-', '−') + ' °C';
+            const rows = [['Hava', val('tvWeather')], ['Sıcaklık', temp], ['Kar', val('tvSnow')], ['Dönüş sayısı', courseOf(tvCurrentTurn()).donus]];
+            return `<div class="tvg-wx"><div class="tvg-head">Hava ve pist</div>${rows.filter(x => x[1]).map(([l, v]) => `<div class="tvg-wx-row"><span>${l}</span><b>${escapeHtml(v)}</b></div>`).join('')}</div>`;
+        }
+        // İlk 3 sıra. Eşit süreler sırayı paylaşır; 3.'lükte eşitlik varsa aynı basamakta alt alta yazılır.
+        function tvPodiumHtml() {
+            const list = tvRanked(2).filter(x => x.rank <= 3);
+            if (!list.length) return '';
+            const leadT = list[0].t;
+            const cols = [list.slice(0, 1), list.slice(1, 2), list.slice(2)];
+            const X = [710, 210, 1210], H = { 1: 400, 2: 300, 3: 220 };
+            const card = (x) => {
+                const nm = tvParseName(x.r.isim);
+                return `<div class="tvg-pod-c">${nm.country ? `<div class="tvg-pod-f">${tvFlagSvg(nm.country, 84, 56)}<span>${escapeHtml(nm.country)}</span></div>` : ''}`
+                    + `<div class="tvg-pod-n1">${escapeHtml(nm.first)}</div><div class="tvg-pod-n2">${escapeHtml(nm.last)}</div>`
+                    + `<div class="tvg-pod-t">${tvFmtCs(x.t)}${x.t > leadT ? ` &nbsp;${tvFmtDiff((x.t - leadT) / 100)}` : ''}</div></div>`;
+            };
+            // Üçten fazla kişi aynı basamaktaysa kartlar üst üste sığsın diye basamak alçalır
+            return `<div class="tvg-pod-h"><div class="tvg-pod-h1">${escapeHtml(tvTitle())}</div><div class="tvg-pod-h2">${tvJoin(tvRaceDiscipline(), 'Podyum')}</div></div>`
+                + cols.map((c, i) => !c.length ? '' : `<div class="tvg-pod${c[0].rank === 1 ? ' first' : ''}" style="left:${X[i]}px">${c.slice(0, 3).map(card).join('')}`
+                    + `<div class="tvg-pod-b" style="height:${c.length > 2 ? 110 : H[c[0].rank]}px${c.length > 2 ? ';font-size:90px' : ''}">${c[0].rank}</div></div>`).join('');
+        }
+        // 2. turu bitiren varsa genel sonuç, yoksa 1. tur sonucu. Cezalılar en altta.
+        function tvResultsHtml(now) {
+            const racers = Object.values(allRacers);
+            const total = tvRanked(2).length > 0;
+            const list = tvRanked(total ? 2 : 1);
+            if (!list.length) return '';
+            const leadT = list[0].t;
+            const t1Str = (r) => tvT1(r) < TV_NONE ? tvFmtServer(r.tablo_1_bilgi.sure) : '';
+            const cells = (rk, r, rest, cls = '') => {
+                const nm = tvParseName(r.isim);
+                return `<div class="tvg-row${total ? '' : ' t1'}${cls}"><span>${rk}</span><span>${escapeHtml(r.numara)}</span>${tvFlagSmall(nm.country)}<span class="nm">${escapeHtml(`${nm.first} ${nm.last}`.trim())}</span>${rest.map(v => `<span>${v}</span>`).join('')}</div>`;
+            };
+            const rows = list.map(x => {
+                const gap = x.t > leadT ? tvFmtDiff((x.t - leadT) / 100) : '';
+                const t2 = total ? tvFmtCs(x.t - Math.round(tvT1(x.r) * 100)) : '';
+                return cells(x.rank, x.r, total ? [t1Str(x.r), t2, tvFmtCs(x.t), gap] : [tvFmtCs(x.t), gap], x.rank === 1 ? ' lead' : '');
+            });
+            if (total) penaltyRows(racers, 2).forEach(r => rows.push(cells('', r, [t1Str(r), '', escapeHtml(r.durum), ''])));
+            penaltyRows(racers, 1).forEach(r => rows.push(cells('', r, total ? ['', '', escapeHtml(r.durum), ''] : [escapeHtml(r.durum), ''])));
+            const pages = Math.ceil(rows.length / TV_PAGE_ROWS);
+            const page = Math.floor(Math.max(0, now - tvGraphicAt) / TV_PAGE_MS) % pages;
+            const head = ['', 'No', '', 'Sporcu', ...(total ? ['1. tur', '2. tur', 'Toplam', 'Fark'] : ['Süre', 'Fark'])];
+            return `<div class="tvg-res"><div class="tvg-head"><span>${total ? 'Resmî olmayan sonuçlar' : '1. tur sonuçları'}</span>`
+                + `<span>${tvJoin(total ? tvRaceDiscipline() : courseOf(1).ad, pages > 1 ? `${page + 1}/${pages}` : '')}</span></div>`
+                + `<div class="tvg-row h${total ? '' : ' t1'}">${head.map(x => `<span>${x}</span>`).join('')}</div>`
+                + rows.slice(page * TV_PAGE_ROWS, (page + 1) * TV_PAGE_ROWS).join('') + '</div>';
+        }
+        function tvRenderGraphic(now) {
+            const low = tvGraphic === 'baslik' ? tvTitleHtml() : tvGraphic === 'hava' ? tvWeatherHtml() : '';
+            // Bu cihazda Start'a basıldıysa sunucu haberini beklemeden tam ekran grafik çekilir
+            const full = isTimerRunning ? '' : tvGraphic === 'podyum' ? tvPodiumHtml() : tvGraphic === 'sonuc' ? tvResultsHtml(now) : '';
+            if (low) tvHtml('tvg-low', low);
+            if (full) tvHtml('tvg-full', full);
+            tvOn('tvg-low', low); tvOn('tvg-full', full);
+            return { low: !!low, full: !!full };
+        }
+
+        function tvRender(r, now) {
+            const graphic = tvRenderGraphic(now);
+            if (graphic.full) r = null;   // tam ekran grafik açıkken diğer her şey gizlenir
+            const phase = r ? tv.phase : 'hidden';
+            const turn = r ? (parseInt(r.aktif_tur) || 1) : 1;
+            const recs = r ? r.kayitlar.filter(k => parseInt(k.tur) === turn) : [];
+            const rec = (lb) => recs.find(k => k.etiket === lb);
+            const since = now - tv.phaseAt;
+
+            let showPre = false, showName = false, showBox = false, showOver = false, showAdv = false;
+            let showBar = false, showSectors = false, showStand = false, rank = null;
+            let boxText = '', boxVar = '', overText = '';
+
+            if (r) {
+                const nm = tvParseName(r.isim);
+                tvText('tvb-first', nm.first); tvText('tvb-last', nm.last); tvText('tvb-bib', r.numara);
+                tvHtml('tvb-flag', tvFlagBlock(nm.country));
+                tvText('tvp-first', nm.first); tvText('tvp-last', nm.last);
+                tvHtml('tvp-flag', tvFlagBlock(nm.country));
+            }
+
+            if (phase === 'prestart') {
+                const run2 = r.durum === 'BEKLEMEDE';
+                showPre = true; showBox = true;
+                let gapVisible = false;
+                if (run2) {
+                    tvText('tvp-num-l', '1. tur'); tvText('tvp-num-v', tvRankOf(1, r.id) ?? '-'); tvText('tvp-bib', r.numara);
+                    const t1 = tvT1(r);
+                    boxText = t1 < TV_NONE ? tvFmtTenths(Math.round(t1 * 1000)) : '0.0';
+                    const gap = tvGapToRun1Leader(r);
+                    if (gap !== null) { gapVisible = true; tvText('tvp-gap-v', tvRankOf(1, r.id) === 1 ? 'LİDER' : tvFmtDiff(gap)); }
+                    const adv = tvStartAdv(r);
+                    if (adv !== null) { showAdv = true; tvText('tvb-adv-box', tvFmtDiff(adv)); tvVariant('tvb-adv-box', tvVarOfNum(adv)); }
+                } else {
+                    tvText('tvp-num-l', ''); tvText('tvp-num-v', r.numara); tvText('tvp-bib', '');
+                    boxText = '0.0';
+                }
+                const info = (r.aciklama || '').trim();
+                tvText('tvp-info', info);
+                tvHide('tvp-info', !info); tvHide('tvp-info-sep', !info);
+                tvHide('tvp-gap', !gapVisible); tvHide('tvp-gap-sep', !gapVisible);
+            }
+            else if (phase === 'running') {
+                showName = true; showBox = true; showBar = true;
+                const running = isTimerRunning && activeRacerId === r.id;
+                const t1 = tvT1(r);
+                const curMs = running ? clockNow() - localStartTimeRef : (turn === 2 && t1 < TV_NONE ? Math.round(t1 * 1000) : 0);
+                boxText = tvFmtTenths(curMs);
+                const leader = tvHasLeader(turn, r.id);
+                const s = tv.split ? rec(tv.split.label) : null;
+                if (s) {
+                    overText = tvFmtServer(s.sure); showOver = true;
+                    if (leader) { boxText = tvShowDiff(s.fark); boxVar = tvVarOfStr(s.fark); }
+                } else if (running) {
+                    const target = getTargetTimeForNextGate(turn, recs);
+                    if (target && target - curMs <= TV_TARGET_MS) { overText = tvFmtHund(target); showOver = true; }
+                }
+            }
+            else if (phase === 'finish') {
+                const fin = rec('Bitiş');
+                if (fin) {
+                    showName = true; showBox = true;
+                    const leader = tvHasLeader(turn, r.id);
+                    if (leader) { boxText = tvShowDiff(fin.fark); boxVar = tvVarOfStr(fin.fark); overText = tvFmtServer(fin.sure); showOver = true; }
+                    else boxText = tvFmtServer(fin.sure);
+                    rank = tvRankOf(turn, r.id);
+                    showBar = since < 1200;          // pist çubuğu kısa süre kalır, sonra yerini sektör tablosuna bırakır
+                    showSectors = since >= 1500;
+                    showStand = since >= 3000;
+                    if (showSectors) tvHtml('tvb-sectors', tvSectorsHtml(r, turn, recs, leader));
+                    if (showStand) tvHtml('tvs', tvStandingsHtml(turn, r.id));
+                }
+            }
+            else if (phase === 'penalty') {
+                showName = true; showBox = true; showOver = true;
+                boxText = r.durum; boxVar = 'r'; overText = `${r.ceza_turu || ''}. TUR`;
+            }
+
+            if (graphic.low) { showPre = false; showStand = false; }   // aynı köşeyi kullanırlar
+            tvOn('tvp', showPre);
+            tvOn('tvb-name', showName);
+            const rankEl = tvEl('tvb-rank');
+            if (rankEl) { rankEl.classList.toggle('show', !!(showName && rank)); if (rank) tvText('tvb-rank', rank); }
+            tvOn('tvb-box', showBox);
+            if (showBox) {
+                tvText('tvb-box', boxText); tvVariant('tvb-box', boxVar);
+                tvEl('tvb-box').style.fontSize = boxText.length > 6 ? '44px' : '';
+            }
+            tvOn('tvb-over', showOver && overText);
+            if (showOver && overText) tvText('tvb-over', overText);
+            tvOn('tvb-adv', showAdv);
+            tvOn('tvbar', showBar);
+            if (showBar) tvHtml('tvbar', tvBarHtml(r, turn, recs));
+            tvOn('tvb-sectors', showSectors);
+            tvOn('tvs', showStand);
+        }
+
+        function tvTick() {
+            const now = Date.now();
+            const r = activeRacerId ? allRacers[activeRacerId] : null;
+            if (r) tvUpdateState(r, now);
+            else if (tv.racerId !== null || tv.phase !== 'hidden') { tv.racerId = null; tvGo('hidden'); }
+            if (tv.phase === 'finish' && now - tv.phaseAt > TV_FINISH_MS) tvGo('hidden');
+            if (tv.phase === 'penalty' && now - tv.phaseAt > TV_PENALTY_MS) tvGo('hidden');
+            if (tv.split && now - tv.split.at > TV_SPLIT_MS) tv.split = null;
+            if (document.body.classList.contains('tv-mode')) {
+                // Ekran boyutu değiştiyse (pencere, tam ekran, döndürme) sahneyi yeniden ölçekle
+                if (tv.vw !== window.innerWidth || tv.vh !== window.innerHeight) { tv.vw = window.innerWidth; tv.vh = window.innerHeight; tvFit(); }
+                tvRender(r, now);
+            }
+        }
+        setInterval(tvTick, 50);
+        tvFit();
+        
+    </script>
+</body>
+</html>
